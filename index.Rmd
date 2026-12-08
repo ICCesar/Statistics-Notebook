@@ -2,15 +2,11 @@
 title: "SMA Statistics Notebook"
 ---
 
-<!-- PLACEHOLDER INTRO: replace this paragraph with César's own introduction. -->
+<!-- Introduction: César's own words. -->
 
-<div class="placeholder-intro">
+Hi, my name is C. César Ibañez, and I was diagnosed with SMA when I was 10. Due to my curious and inquisitive mind, I have gravitated towards studying biology, math, and statistics because these are tools that I believe are very important to understanding what is happening to my body.
 
-This is a working notebook of statistical methods in R. It will grow to include analyses of spinal muscular atrophy (SMA) data.
-
-</div>
-
-<!-- TODO: César's own introduction goes here -->
+I now have all the tools I need to be able to apply what I've learned and create something that is my own. Here, I'm hoping to show and hopefully be able to create something that can help others understand statistics or see how statistics applies to something like spinal muscular atrophy.
 
 ----
 
