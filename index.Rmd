@@ -4,9 +4,13 @@ title: "SMA Statistics Notebook"
 
 <!-- Introduction: César's own words. -->
 
-Hi, my name is C. César Ibañez, and I was diagnosed with SMA when I was 10. Due to my curious and inquisitive mind, I have gravitated towards studying biology, math, and statistics because these are tools that I believe are very important to understanding what is happening to my body.
+Hi, my name is C. César Ibañez, and I was diagnosed with SMA (spinal muscular atrophy) when I was 10.
 
-I now have all the tools I need to be able to apply what I've learned and create something that is my own. Here, I'm hoping to show and hopefully be able to create something that can help others understand statistics or see how statistics applies to something like spinal muscular atrophy.
+Here's the thing, I love the statistics of it. The human genome has about 3 billion base pairs. In SMA, the SMN1 gene doesn't work, and the backup gene, SMN2, can only do a little bit of the job. The difference between the two that matters most is one letter. A C became a T. One letter out of 3 billion!
+
+My mom is not a carrier, so from what I'm told, there is a good chance my SMA started with me as a new mutation. I think that's interesting. What are the odds?
+
+That question is why this notebook exists. I have a curious mind, so I gravitated towards biology, math, and statistics, because to me these are the tools I need to understand what is happening to my body. This is my own work, using statistics to see what it shows me about SMA. It's an ongoing project, so I'm sharing it as I go.
 
 ----
 
