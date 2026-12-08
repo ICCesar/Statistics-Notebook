@@ -1,68 +1,21 @@
 ---
-title: "Statistics Notebook"
+title: "SMA Statistics Notebook"
 ---
 
-<!-- You can delete the following copyright statement if you wish: -->
+<!-- PLACEHOLDER INTRO: replace this paragraph with César's own introduction. -->
 
-<div style="color:gray;"><!-- Code to change the following paragraphs to gray text -->
+<div class="placeholder-intro">
 
-This page, and all pages of this notebook, are meant to be customized to become a useful *Guide to Statistical Analysis* in R for your *current* and *future* self. 
+This is a working notebook of statistical methods in R. It will grow to include analyses of spinal muscular atrophy (SMA) data.
 
-<div style="font-size:.8em;"><!-- Code to shrink font-size of following paragraph -->
+</div>
 
-To begin customizing, [download](https://github.com/saundersg/Statistics-Notebook) your own copy of the book <span style="font-size:.8em;">(if you haven't already)</span>. Please note the [GNU General Public License](https://choosealicense.com/licenses/gpl-3.0/) when downloading. You are free to delete this commentary in your own copy of the notebook.
-
-</div><!-- Ends smaller font-size section -->
-
-</div><!-- End gray text section -->
-
-<!-- End of download and copyright instructions. -->
-
-
-## Table of Contents 
-
-
-<!-- This is how to comment text out. You can comment out the above instructions if you wish. Comments allow the text to remain in the Rmd file, but not be displayed in the html file. -->
-
-## {.tabset .tabset-fade}
-
-### Hide 
-
-### Show Notes
-
-<!-- This is a great place to add general notes, then "Knit" the file to have your notes show up in your Statistics-Notebook. --------------- -->
-
-
-
-
-Wow! I typed some words. Some <span style="color:blue;">blue words</span>, some <span style="background-color:yellow;">highlighted words</span>, some <span style="font-size:2em;">big words</span>.
-
-Make a link to a meaningful page of the Statistics-Notebook: [Customization Help](RMarkdownHints.html) <- Read through this page!
-
-Or to a page on the internet: [R Colors](http://www.stat.columbia.edu/~tzheng/files/Rcolor.pdf)
-
-
-
-```{r}
-mean(airquality$Temp)
-```
-
-
-
-
-
-
-
-
-
-
-
-
-
-<!-- End your notes before here. ------------------------------------- -->
-##
+<!-- TODO: César's own introduction goes here -->
 
 ----
+
+## Choosing a Test
+
 
 <div style="float:left;width:125px;" align=center class="tooltipimage">
 <img src="./Images/QuantY.png" width=35px;>
@@ -532,5 +485,7 @@ Add your own notes about appropriate inferential procedures for this type of dat
 
 ----
 
-<footer></footer>
+<footer style="font-size:.85em;color:gray;">
+Built on the <a href="https://github.com/saundersg/Statistics-Notebook">Statistics Notebook by Garrett Saunders</a>, GPL-3.
+</footer>
 
