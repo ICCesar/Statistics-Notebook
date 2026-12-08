@@ -1,11 +1,11 @@
 # Builds the R Markdown site on GitHub's servers, so no R packages need to run
 # on a local PC. Every push to github-build or master builds the site; only
-# master publishes it to GitHub Pages.
+# master publishes it to GitHub Pages (v1-trim and github-build only build).
 name: Build site
 
 on:
   push:
-    branches: [github-build, master]
+    branches: [github-build, v1-trim, master]
   workflow_dispatch:
 
 permissions:
@@ -58,6 +58,8 @@ jobs:
       - name: Render site
         run: Rscript -e 'rmarkdown::render_site()'
 
+      # Only the files named here are published. _archive/, drafts/, Data/,
+      # .Rmd sources and project files are never copied.
       - name: Assemble _public (only what a browser needs)
         run: |
           set -euo pipefail
@@ -72,6 +74,9 @@ jobs:
           touch _public/.nojekyll
           echo "Files in _public: $(find _public -type f | wc -l)"
           du -sh _public
+
+      - name: Check internal links
+        run: python3 .github/scripts/check_links.py _public
 
       - uses: actions/upload-pages-artifact@v5
         with:
