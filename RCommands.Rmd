@@ -27,17 +27,6 @@ output:
 <hr/>
 
 
-## Getting Started 
-
-<div style="padding-left:15px;">
-
-<span class="tooltipr">
-<a href="">Hover your mouse here to begin.</a>
-  <span class="tooltipRtext">Good work! <br/> This book requires that you interact with it to learn. Hovering is the first step. <br/> Now <a href="GettingStartedTutorial.html">click right here on these words</a> to get started. </span>
-</span>
-
-
-</div>
 
 <br />
 <hr />

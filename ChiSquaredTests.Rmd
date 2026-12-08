@@ -708,7 +708,7 @@ $$
   E_i = \frac{\text{(row total)(column total)}}{\text{(total total)}}
 $$
 
-However, the $\chi^2$ test statistic is no longer assumed to follow a [chi-squared distribution](../ParametricDistributions.html#chisquared). Instead, a nonparametric distribution of the $\chi^2$ test statistic is generated using the following logic using the assumption that the null hypothesis is true. This is how it works.
+However, the $\chi^2$ test statistic is no longer assumed to follow a [chi-squared distribution](MakingInference.html#chisquared). Instead, a nonparametric distribution of the $\chi^2$ test statistic is generated using the following logic using the assumption that the null hypothesis is true. This is how it works.
 
 ##### Calculating the P-Value
 
@@ -806,7 +806,7 @@ The interpretation of the Nonparametric Chi-squared Test is exactly the same as 
 </table>
 
 <div style="padding-left:125px;">
-**Examples**: [Cowlick](./Analyses/Chi Squared Tests/Examples/CowlickNonparChiSquare.html) 
+**Examples**: none yet.
 </div>
 
 ----

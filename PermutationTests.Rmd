@@ -304,7 +304,7 @@ sum(permutedTestStats <= observedTestStat)/N
 
 ##### One-Way ANOVA
 
-For this example, we will use the data from the [chick weights](Analyses/chickwtsOneWayANOVA.html) analysis.
+For this example, we will use the data from the [chick weights](./Analyses/ANOVA/Examples/chickwtsOneWayANOVA.html) analysis.
 
 ```{r, eval=FALSE}
 # Again, we run the initial test and find the test statistic
@@ -331,7 +331,7 @@ sum(permutedTestStats >= observedTestStat)/N
 
 ##### Two-Way ANOVA
 
-For the two-way ANOVA, I will use the data from the [warpbreaks](Analyses/warpbreaksTwoWayANOVA.html) analysis.
+For the two-way ANOVA, I will use the data from the [warpbreaks](./Analyses/ANOVA/Examples/warpbreaksTwoWayANOVA.html) analysis.
 
 ```{r, eval=FALSE}
 # The initial test is done in the same way as one-way ANOVA but there is a little more to find the test statistic
