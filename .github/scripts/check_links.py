@@ -36,6 +36,10 @@ for d, _, files in os.walk(root):
                 broken.append(f"{os.path.relpath(path, root)} -> {u}")
 
 print(f"Checked {pages} pages.")
+in_actions = os.environ.get("GITHUB_ACTIONS") == "true"
 for b in sorted(set(broken)):
     print("BROKEN", b)
+    if in_actions:
+        # Shown as an annotation on the run, readable without the full log.
+        print(f"::error title=Broken link::{b}")
 sys.exit(1 if broken else 0)
