@@ -65,7 +65,9 @@ jobs:
           set -euo pipefail
           mkdir -p _public
           cp *.html styles.css _public/
-          rm -f _public/header.html
+          # header.html is an include, not a page. README.html is never rebuilt
+          # by render_site (README files are skipped), so it would be stale.
+          rm -f _public/header.html _public/README.html
           cp -r site_libs Images _public/
           for d in *_files; do [ -d "$d" ] && cp -r "$d" _public/; done
           rsync -a --prune-empty-dirs \
