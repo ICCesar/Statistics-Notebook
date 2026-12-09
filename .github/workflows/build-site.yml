@@ -1,11 +1,11 @@
 # Builds the R Markdown site on GitHub's servers, so no R packages need to run
 # on a local PC. Every push to github-build or master builds the site; only
-# master publishes it to GitHub Pages (v1-trim and github-build only build).
+# master publishes it to GitHub Pages (other listed branches only build).
 name: Build site
 
 on:
   push:
-    branches: [github-build, v1-trim, master]
+    branches: [github-build, v1-trim, own-pages-only, master]
   workflow_dispatch:
 
 permissions:
@@ -29,29 +29,12 @@ jobs:
 
       # The repo has no DESCRIPTION file, so list the packages explicitly
       # instead of the action's default (deps::.), which would need one.
+      # Only what the published pages load; add packages as pages return.
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           packages: |
             any::rmarkdown
             any::knitr
-            any::mosaic
-            any::mosaicData
-            any::car
-            any::pander
-            any::DT
-            any::plotly
-            any::tidyverse
-            any::ggplot2
-            any::dplyr
-            any::readr
-            any::reshape2
-            any::RColorBrewer
-            any::lmtest
-            any::ResourceSelection
-            any::alr4
-            any::scatterplot3d
-            any::lubridate
-            any::MASS
 
       # render_site() stops with an error on the first page that fails,
       # which fails this job.
@@ -69,10 +52,12 @@ jobs:
           # by render_site (README files are skipped), so it would be stale.
           rm -f _public/header.html _public/README.html
           cp -r site_libs Images _public/
-          for d in *_files; do [ -d "$d" ] && cp -r "$d" _public/; done
-          rsync -a --prune-empty-dirs \
-            --exclude='.*' --exclude='*.Rmd' --exclude='*.csv' --exclude='*.Rproj' \
-            Analyses/ _public/Analyses/
+          for d in *_files; do if [ -d "$d" ]; then cp -r "$d" _public/; fi; done
+          if [ -d Analyses ]; then
+            rsync -a --prune-empty-dirs \
+              --exclude='.*' --exclude='*.Rmd' --exclude='*.rmd' --exclude='*.csv' --exclude='*.Rproj' \
+              Analyses/ _public/Analyses/
+          fi
           touch _public/.nojekyll
           echo "Files in _public: $(find _public -type f | wc -l)"
           du -sh _public
