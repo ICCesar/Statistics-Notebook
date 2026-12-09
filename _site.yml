@@ -1,39 +1,6 @@
 name: "statistics-notebook"
 navbar:
   title: "SMA Statistics Notebook"
-  left:
-    - text: "R Help"
-      menu:
-        - text: "R Commands"
-          href: RCommands.html
-        - text: "R Markdown Hints"
-          href: RMarkdownHints.html
-    - text: "Describing Data"
-      menu:
-        - text: "Graphical Summaries"
-          href: GraphicalSummaries.html
-        - text: "Numerical Summaries"
-          href: NumericalSummaries.html
-    - text: "Making Inference"
-      menu:
-        - text: "Making Inference"
-          href: MakingInference.html
-        - text: "t Tests"
-          href: tTests.html
-        - text: "Wilcoxon Tests"
-          href: WilcoxonTests.html
-        - text: "Kruskal-Wallis Test"
-          href: Kruskal.html
-        - text: "ANOVA"
-          href: ANOVA.html
-        - text: "Linear Regression"
-          href: LinearRegression.html
-        - text: "Logistic Regression"
-          href: LogisticRegression.html
-        - text: "Chi Squared Tests"
-          href: ChiSquaredTests.html
-        - text: "Randomization"
-          href: PermutationTests.html
 
 output_dir: '.'
 
