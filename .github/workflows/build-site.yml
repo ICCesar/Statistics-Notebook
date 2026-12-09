@@ -5,7 +5,7 @@ name: Build site
 
 on:
   push:
-    branches: [github-build, v1-trim, own-pages-only, master]
+    branches: [github-build, v1-trim, own-pages-only, fix-fonts, master]
   workflow_dispatch:
 
 permissions:
@@ -61,6 +61,12 @@ jobs:
           touch _public/.nojekyll
           echo "Files in _public: $(find _public -type f | wc -l)"
           du -sh _public
+
+      # header.html carries the fonts and tab icon. A wrong include path is
+      # skipped silently by the build, so check the result.
+      - name: Check header include
+        run: |
+          grep -q 'fonts.googleapis.com' _public/index.html && grep -q 'Images/icon-32.jpeg' _public/index.html \n            || { echo "::error title=Header missing::header.html was not included in index.html"; exit 1; }
 
       - name: Check internal links
         run: python3 .github/scripts/check_links.py _public
