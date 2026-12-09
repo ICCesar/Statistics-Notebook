@@ -1,68 +1,21 @@
 ---
-title: "Statistics Notebook"
+title: "SMA Statistics Notebook"
 ---
 
-<!-- You can delete the following copyright statement if you wish: -->
+<!-- Introduction: César's own words. -->
 
-<div style="color:gray;"><!-- Code to change the following paragraphs to gray text -->
+Hi, my name is C. César Ibañez, and I was diagnosed with SMA (spinal muscular atrophy) when I was 10.
 
-This page, and all pages of this notebook, are meant to be customized to become a useful *Guide to Statistical Analysis* in R for your *current* and *future* self. 
+Here's the thing, I love the statistics of it. The human genome has about 3 billion base pairs. In SMA, the SMN1 gene doesn't work, and the backup gene, SMN2, can only do a little bit of the job. The difference between the two that matters most is one letter. A C became a T. One letter out of 3 billion!
 
-<div style="font-size:.8em;"><!-- Code to shrink font-size of following paragraph -->
+My mom is not a carrier, so from what I'm told, there is a good chance my SMA started with me as a new mutation. I think that's interesting. What are the odds?
 
-To begin customizing, [download](https://github.com/saundersg/Statistics-Notebook) your own copy of the book <span style="font-size:.8em;">(if you haven't already)</span>. Please note the [GNU General Public License](https://choosealicense.com/licenses/gpl-3.0/) when downloading. You are free to delete this commentary in your own copy of the notebook.
-
-</div><!-- Ends smaller font-size section -->
-
-</div><!-- End gray text section -->
-
-<!-- End of download and copyright instructions. -->
-
-
-## Table of Contents 
-
-
-<!-- This is how to comment text out. You can comment out the above instructions if you wish. Comments allow the text to remain in the Rmd file, but not be displayed in the html file. -->
-
-## {.tabset .tabset-fade}
-
-### Hide 
-
-### Show Notes
-
-<!-- This is a great place to add general notes, then "Knit" the file to have your notes show up in your Statistics-Notebook. --------------- -->
-
-
-
-
-Wow! I typed some words. Some <span style="color:blue;">blue words</span>, some <span style="background-color:yellow;">highlighted words</span>, some <span style="font-size:2em;">big words</span>.
-
-Make a link to a meaningful page of the Statistics-Notebook: [Customization Help](RMarkdownHints.html) <- Read through this page!
-
-Or to a page on the internet: [R Colors](http://www.stat.columbia.edu/~tzheng/files/Rcolor.pdf)
-
-
-
-```{r}
-mean(airquality$Temp)
-```
-
-
-
-
-
-
-
-
-
-
-
-
-
-<!-- End your notes before here. ------------------------------------- -->
-##
+That question is why this notebook exists. I have a curious mind, so I gravitated towards biology, math, and statistics, because to me these are the tools I need to understand what is happening to my body. This is my own work, using statistics to see what it shows me about SMA. It's an ongoing project, so I'm sharing it as I go.
 
 ----
+
+## Choosing a Test
+
 
 <div style="float:left;width:125px;" align=center class="tooltipimage">
 <img src="./Images/QuantY.png" width=35px;>
@@ -532,5 +485,7 @@ Add your own notes about appropriate inferential procedures for this type of dat
 
 ----
 
-<footer></footer>
+<footer style="font-size:.85em;color:gray;">
+Built on the <a href="https://github.com/saundersg/Statistics-Notebook">Statistics Notebook by Garrett Saunders</a>, GPL-3.
+</footer>
 

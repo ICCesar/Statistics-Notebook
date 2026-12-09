@@ -1381,11 +1381,11 @@ May (5), June (6), July (7), August (8), and September (9), respectively.
 
 Data often varies. The values are not all the same. To capture, or measure how much data varies with a single number is difficult. There are a few different ideas on how to do it, but by far the most used measurement of the variability in data is the standard deviation.
 
-The first idea in measuring the variability in data is that there must be a reference point. Something from which everything varies. The most widely accepted reference point is the [mean](../NumericalSummaries.html#mean). 
+The first idea in measuring the variability in data is that there must be a reference point. Something from which everything varies. The most widely accepted reference point is the [mean](#mean). 
 
 A **deviation** is defined as the distance an observation lies from the reference point, the mean. This distance is obtained by subtraction in the order $x_i - \bar{x}$, where $x_i$ is the data point value and $\bar{x}$ is the mean of the data. There are thus $n$ deviations because there are $n$ data points. 
 
-Unfortunately, because of the order of subtraction in obtaining deviations, the average deviation will always work out to be zero. This is because the mean by nature splits the deviations evenly. [Click here for details](Mean.html#deviations). 
+Unfortunately, because of the order of subtraction in obtaining deviations, the average deviation will always work out to be zero. This is because the mean by nature splits the deviations evenly. [See the Mean section](#mean). 
 
 One solution would be to take the absolute value of the deviations and obtain what is known as the "absolute mean deviation." This is sometimes done, but a far more attractive choice (to mathematicians and statisticians) is to square each deviation. You'll have to trust us that this is the better choice.
 
@@ -1427,7 +1427,7 @@ Say there are five data points given by
 * $x_4 = 7$
 * $x_5 = 10$
 
-The mean of these values is $\bar{x}=6$ as shown [here](Mean.html#physicalinterpretation). 
+The mean of these values is $\bar{x}=6$ as shown in the [Mean section](#mean). 
 
 The five deviations are
 
@@ -1484,7 +1484,7 @@ text(7,1.2, "s = 2.915", col='firebrick')
 
 ##### Effect of Outliers
 
-Like the mean, the standard deviation is influenced by outliers. This is shown below by changing $x_5$ to be 20. Note that the deviation of $x_5$ is now 12 (instead of 4 like it was previously) and that the mean is now $8$ (as shown [here](Mean.html#outliers)). The standard deviation of the altered data 
+Like the mean, the standard deviation is influenced by outliers. This is shown below by changing $x_5$ to be 20. Note that the deviation of $x_5$ is now 12 (instead of 4 like it was previously) and that the mean is now $8$ (as shown in the [Mean section](#mean)). The standard deviation of the altered data 
 
 * $x_1 = 2$
 * $x_2 = 5$

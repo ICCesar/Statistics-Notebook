@@ -1,6 +1,6 @@
 name: "statistics-notebook"
 navbar:
-  title: "<img src='Images/snlogo.png' alt='Statistics Notebook Logo' style='height: 30px; margin: -5px 0px'>"
+  title: "SMA Statistics Notebook"
   left:
     - text: "R Help"
       menu:
@@ -8,10 +8,6 @@ navbar:
           href: RCommands.html
         - text: "R Markdown Hints"
           href: RMarkdownHints.html
-        - text: "R Cheatsheets & Notes"
-          href: RCheatSheetsAndNotes.html
-        - text: "Data Sources"
-          href: DataSources.html
     - text: "Describing Data"
       menu:
         - text: "Graphical Summaries"
@@ -38,35 +34,7 @@ navbar:
           href: ChiSquaredTests.html
         - text: "Randomization"
           href: PermutationTests.html
-    - text: "Analyses"
-      menu:
-        - text: "Good Example Analysis"
-          href: ./Analyses/StudentHousing.html
-        - text: "Poor Example Analysis"
-          href: ./Analyses/StudentHousingPOOR.html
-        - text: "Rent"
-          href: ./Analyses/Rent.html
-        - text: "Stephanie"
-          href: ./Analyses/Stephanie.html
-        - text: "High School Seniors"
-          href: ./Analyses/t Tests/HighSchoolSeniors.html
-        - text: "Recalling Words"
-          href: ./Analyses/Wilcoxon Tests/RecallingWords.html
-        - text: "My Two-way ANOVA"
-          href: ./Analyses/ANOVA/MyTwoWayANOVA.html
-        - text: "Food"
-          href: ./Analyses/Kruskal-Wallis Test/Food.html
-        - text: "My Simple Linear Regression"
-          href: ./Analyses/Linear Regression/MySimpleLinearRegression.html
-        - text: "Car Prices"
-          href: ./Analyses/Linear Regression/CarPrices.html
-        - text: "My Logistic Regression"
-          href: ./Analyses/Logistic Regression/MyLogisticRegression.html
-        - text: "My Chi-sqaured Test"
-          href: ./Analyses/Chi Squared Tests/MyChiSquaredTest.html
 
-
-          
 output_dir: '.'
 
 output: 
