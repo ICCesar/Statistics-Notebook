@@ -1,13 +1,16 @@
 name: "statistics-notebook"
 navbar:
   title: "SMA Statistics Notebook"
+  right:
+    - text: "← iccesar.com"
+      href: https://iccesar.com
 
 output_dir: '.'
 
 output: 
   html_document:
-    theme: cerulean
-    css: styles.css
+    theme: default
+    css: iccesar.css
     highlight: tango
     include:
       in-header: /header.html

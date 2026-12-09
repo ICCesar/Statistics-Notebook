@@ -1,0 +1,156 @@
+/* SMA Statistics Notebook: matches iccesar.com (Nevertheless theme + César's custom CSS).
+   Light colors follow the site; dark mode follows the visitor's system setting, as on iccesar.com. */
+
+:root {
+  --page: #ece3de;        /* site background (beige) */
+  --card: #ffffff;        /* content card */
+  --text: #444444;
+  --heading: #3b2925;     /* dark brown */
+  --link: #3b2925;
+  --link-hover: #ea7521;
+  --accent: #ea7521;      /* orange */
+  --muted: #777777;
+  --rule: #e0d6d0;
+  --callout: #faf6f3;
+  --code-bg: #f6f1ee;
+  --bar: #3b2925;         /* navbar */
+  --bar-text: #f3ede8;
+  --bar-hover: #f0cbb8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1a1413;
+    --card: #241e1c;
+    --text: #e8e1dc;
+    --heading: #f3ede8;
+    --link: #d8b6a3;
+    --link-hover: #f0cbb8;
+    --accent: #f08a5d;
+    --muted: #a89a93;
+    --rule: #4a3d39;
+    --callout: #17120f;
+    --code-bg: #17120f;
+  }
+}
+
+html, body {
+  background: var(--page);
+}
+
+body {
+  color: var(--text);
+  font-family: "Open Sans", "Trebuchet MS", sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+/* Content card */
+.main-container {
+  max-width: 860px;
+  margin: 24px auto 48px;
+  padding: 32px 40px 28px;
+  background: var(--card);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+}
+
+@media (max-width: 767px) {
+  .main-container { margin: 12px 8px 32px; padding: 20px 18px; }
+}
+
+/* Headings */
+h1, h2, h3, h4, h5, h6 {
+  color: var(--heading);
+  font-family: "Open Sans", sans-serif;
+  font-weight: 800;
+  line-height: 1.25;
+}
+h1.title {
+  font-size: 2.4em;
+  margin: 0 0 1.25em;
+}
+h2 {
+  font-size: 1.6em;
+  margin-top: 2em;
+}
+/* Orange bar beside section headings. Drawn on the text, not as a border,
+   because R Markdown pads headings above for the fixed navbar. */
+h2::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 0.9em;
+  margin-right: 12px;
+  vertical-align: -0.08em;
+  background: var(--accent);
+  border-radius: 2px;
+}
+h3 { font-size: 1.3em; }
+
+/* Links */
+a, a:visited { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover, a:focus { color: var(--link-hover); }
+
+hr { border: 0; border-top: 1px solid var(--rule); margin: 2em 0; }
+
+ul li::marker { color: var(--accent); }
+
+blockquote {
+  border-left: 4px solid var(--accent);
+  background: var(--callout);
+  color: var(--text);
+  font-size: 1em;
+  padding: 12px 18px;
+  border-radius: 0 8px 8px 0;
+}
+
+/* Code */
+pre, code {
+  background: var(--code-bg);
+  color: var(--text);
+  border-color: var(--rule);
+}
+pre { border-radius: 8px; }
+pre code { background: transparent; }
+
+/* Tables */
+table { color: var(--text); }
+.table > thead > tr > th, .table > tbody > tr > td { border-color: var(--rule); }
+
+/* Navbar: brown bar like the iccesar.com menu, title in Rancho */
+.navbar-default {
+  background-color: var(--bar);
+  border: 0;
+  border-radius: 0;
+}
+.navbar-default .navbar-brand,
+.navbar-default .navbar-brand:hover,
+.navbar-default .navbar-brand:focus {
+  color: var(--bar-text);
+  font-family: "Rancho", cursive;
+  font-size: 28px;
+  line-height: 20px;
+  text-decoration: none;
+}
+.navbar-default .navbar-nav > li > a {
+  color: var(--bar-text);
+  text-decoration: none;
+}
+.navbar-default .navbar-nav > li > a:hover,
+.navbar-default .navbar-nav > li > a:focus {
+  color: var(--bar-hover);
+  background: transparent;
+}
+.navbar-default .navbar-toggle { border-color: var(--bar-hover); }
+.navbar-default .navbar-toggle .icon-bar { background-color: var(--bar-text); }
+.navbar-default .navbar-collapse { border-color: rgba(255, 255, 255, 0.15); }
+
+/* Footer credit line */
+footer.credit {
+  margin-top: 2em;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+footer.credit a, footer.credit a:visited { color: var(--muted); }
+footer.credit a:hover { color: var(--link-hover); }

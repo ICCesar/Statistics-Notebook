@@ -31,7 +31,7 @@ I'm adding one page at a time, each built around SMA.
 
 ----
 
-<footer style="font-size:.85em;color:gray;">
+<footer class="credit">
 Built on the <a href="https://github.com/saundersg/Statistics-Notebook">Statistics Notebook by Garrett Saunders</a>, GPL-3.
 </footer>
 
