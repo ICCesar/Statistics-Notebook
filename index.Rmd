@@ -18,7 +18,7 @@ That question is why this notebook exists. I have a curious mind, so I gravitate
 
 I'm adding one page at a time, each built around SMA.
 
-* What are the odds? The probability behind SMA inheritance (in progress)
+* [What are the odds?](WhatAreTheOdds.html) The probability behind SMA inheritance, with the first chi-squared test
 * Describing data (planned)
 * t tests (planned)
 * Wilcoxon tests (planned)

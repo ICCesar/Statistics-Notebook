@@ -154,3 +154,28 @@ footer.credit {
 }
 footer.credit a, footer.credit a:visited { color: var(--muted); }
 footer.credit a:hover { color: var(--link-hover); }
+
+/* Current page in the navbar */
+.navbar-default .navbar-nav > .active > a,
+.navbar-default .navbar-nav > .active > a:hover,
+.navbar-default .navbar-nav > .active > a:focus {
+  color: var(--bar-text);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* "Code" and "Show" buttons on analysis pages */
+.btn-default, .btn-default:hover, .btn-default:focus, .btn-default:active,
+.open > .dropdown-toggle.btn-default {
+  background: var(--code-bg);
+  color: var(--muted);
+  border-color: var(--rule);
+  text-shadow: none;
+  box-shadow: none;
+}
+.btn-default:hover { color: var(--link-hover); }
+.dropdown-menu { background: var(--card); border-color: var(--rule); }
+.dropdown-menu > li > a { color: var(--text); text-decoration: none; }
+.dropdown-menu > li > a:hover { background: var(--code-bg); color: var(--link-hover); }
+
+/* R output blocks */
+pre:not([class]) { background: var(--code-bg); color: var(--text); border-color: var(--rule); }

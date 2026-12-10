@@ -1,0 +1,481 @@
+---
+title: "What Are the Odds?"
+output:
+  html_document:
+    code_folding: hide
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, dpi = 150,
+                      dev.args = list(bg = "transparent"))   # pictures sit on the page color
+library(ggplot2)
+
+# Every picture is drawn twice, once for light mode and once for dark mode.
+# The page shows whichever one matches the reader's device.
+# Each color always means the same thing on this page.
+# bg is the color of the page behind the picture.
+palettes <- list(
+  light = list(bg = "#ffffff", ink = "#191919", ink_soft = "#666666",
+               quiet = "#d9d9d9", faint = "#f0f0f0",
+               col_no = "#257de0", col_carry = "#f47230", col_sma = "#00b894"),
+  dark  = list(bg = "#241e1c", ink = "#f3ede8", ink_soft = "#a89a93",
+               quiet = "#6b5d57", faint = "#3a302c",
+               col_no = "#338ced", col_carry = "#e76624", col_sma = "#00a888")
+)
+# blue = not a carrier, orange = carrier, aqua = has SMA
+on_fill <- "#191919"       # text that sits on a colored shape, same in both modes
+
+set_mode <- function(mode) {
+  list2env(palettes[[mode]], envir = globalenv())
+  theme_picture <<- theme_void(base_size = 13) +
+    theme(plot.title = element_text(face = "bold", colour = ink, size = 15,
+                                    margin = margin(b = 4)),
+          plot.subtitle = element_text(colour = ink_soft, size = 11,
+                                       margin = margin(b = 10)),
+          plot.caption = element_text(colour = ink_soft, size = 8.5, hjust = 0,
+                                      margin = margin(t = 10)),
+          plot.title.position = "plot", plot.caption.position = "plot",
+          plot.background = element_rect(fill = NA, colour = NA),
+          plot.margin = margin(12, 12, 12, 12))
+}
+set_mode("light")
+
+light_and_dark <- function(draw) {
+  for (mode in c("light", "dark")) { set_mode(mode); print(draw()) }
+  set_mode("light")
+}
+
+# Tag the first picture of a chunk "fig-light" and the second "fig-dark".
+knitr::knit_hooks$set(plot = function(x, options) {
+  cls <- if (options$fig.cur == 2) "fig-dark" else "fig-light"
+  sprintf('<img src="%s" alt="%s" class="%s" width="%d" />',
+          x, options$fig.alt, cls, round(options$fig.width * 96))
+})
+```
+
+<style>
+img.fig-light, img.fig-dark { display: block; margin: 1.2em auto; max-width: 100%; height: auto; border-radius: 6px; }
+img.fig-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  img.fig-light { display: none; }
+  img.fig-dark { display: block; }
+}
+</style>
+
+The probability behind SMA inheritance, in five pictures. The R code for every picture and test is behind the "Code" buttons.
+
+## One nucleotide in 3 billion
+
+DNA is written with four nucleotides, which are often shown as letters: adenine (A), cytosine (C), guanine (G) and thymine (T). On the two strands of DNA, A pairs with T and C pairs with G, which is why the length of a genome is counted in base pairs.
+
+```{r one-letter, fig.width=8, fig.height=5.2, fig.alt="Five bars on a logarithmic scale shrinking from the whole human genome at about 3.1 billion base pairs, to chromosome 5, to the SMN1 gene, to exon 7 at 54 nucleotides, to a single nucleotide. Below, the first 13 nucleotides of exon 7 in SMN1 and SMN2 are shown side by side. They match except at position 6, where SMN1 has a C and SMN2 has a T."}
+zoom <- data.frame(
+  step  = c("The whole human genome", "Chromosome 5", "The SMN1 gene",
+            "Exon 7 of SMN1", "The nucleotide that matters"),
+  size  = c(3.1e9, 1.815e8, 2.9e4, 54, 1),
+  label = c("about 3.1 billion base pairs", "about 181 million base pairs",
+            "about 29,000 base pairs", "54 nucleotides", "1 nucleotide")
+)
+zoom$y <- rev(seq_len(nrow(zoom))) * 1.0 + 3.2
+
+smn <- rbind(
+  data.frame(gene = "SMN1", pos = 1:13, base = strsplit("GGTTTCAGACAAA", "")[[1]]),
+  data.frame(gene = "SMN2", pos = 1:13, base = strsplit("GGTTTTAGACAAA", "")[[1]])
+)
+smn$y   <- ifelse(smn$gene == "SMN1", 2.1, 1.1)
+smn$x   <- 2.2 + (smn$pos - 1) * 0.62
+smn$hit <- smn$pos == 6
+
+light_and_dark(function() {
+  ggplot() +
+    # the zoom: bar length is on a log scale
+    geom_segment(data = zoom, aes(x = 0, xend = log10(size) + 0.12, y = y, yend = y),
+                 linewidth = 5, lineend = "round",
+                 colour = ifelse(zoom$size == 1, col_carry, quiet)) +
+    geom_text(data = zoom, aes(x = log10(size) + 0.45, y = y, label = label),
+              hjust = 0, colour = ink, size = 4, fontface = "bold") +
+    geom_text(data = zoom, aes(x = 0, y = y + 0.38, label = step),
+              hjust = 0, colour = ink_soft, size = 3.4) +
+    # the two sequences
+    geom_tile(data = smn, aes(x = x, y = y, fill = hit), width = 0.54, height = 0.78,
+              show.legend = FALSE) +
+    geom_text(data = smn, aes(x = x, y = y, label = base, colour = hit),
+              size = 4.6, fontface = "bold", family = "mono", show.legend = FALSE) +
+    annotate("text", x = 1.85, y = c(2.1, 1.1), label = c("SMN1", "SMN2"),
+             hjust = 1, colour = ink, size = 4, fontface = "bold") +
+    annotate("text", x = 2.2 + 5 * 0.62, y = 0.38, label = "c.840C>T: cytosine in SMN1, thymine in SMN2",
+             colour = ink, size = 3.8, fontface = "bold") +
+    scale_fill_manual(values = c(`FALSE` = faint, `TRUE` = col_carry)) +
+    scale_colour_manual(values = c(`FALSE` = ink, `TRUE` = on_fill)) +
+    coord_cartesian(xlim = c(0, 13.2), ylim = c(0.2, 8.9), clip = "off") +
+    labs(title = "Zooming in on one nucleotide",
+         subtitle = "Each bar is a step closer. Bar lengths use a log scale, or the last four would be invisible.",
+         caption = "Sequence shown: the first 13 nucleotides of exon 7 (coding strand). The change is at position 6 of the exon.\nSizes are rounded. Genome and chromosome 5: GRCh38 assembly. SMN1: chr5:70,925,030-70,953,942.") +
+    theme_picture
+})
+```
+
+SMN1 and SMN2 are nearly identical genes. The difference that matters most is a single nucleotide substitution at position 6 of exon 7, written c.840C>T: a cytosine in SMN1 is a thymine in SMN2. The substitution doesn't change the amino acid, but it disrupts splicing, so most SMN2 transcripts skip exon 7 and only a small share produce full-length SMN protein.
+
+**Reading the notation.** c.840C>T follows the standard (HGVS) way of writing a DNA variant. The "c." means the position is counted along the coding DNA sequence, starting at the A of the ATG start codon. 840 is the position, which falls on the 6th nucleotide of exon 7. "C>T" means a substitution: the reference C is replaced by a T.
+
+## How common is it?
+
+```{r carriers, fig.width=8, fig.height=4.6, fig.alt="Fifty human silhouettes in five rows of ten. One is orange and labeled as a carrier. The other 49 are gray."}
+# One person = a head (circle) and a body (rounded shoulders, straight sides).
+person <- function(cx, cy, id, s = 1) {
+  t  <- seq(0, 2 * pi, length.out = 40)
+  head <- data.frame(x = cx + 0.17 * s * cos(t), y = cy + 0.34 * s + 0.17 * s * sin(t),
+                     id = paste0(id, "h"), who = id)
+  sh <- seq(pi, 0, length.out = 20)                       # shoulders
+  body <- data.frame(x = cx + c(-0.30, 0.30 * cos(sh), 0.30) * s,
+                     y = cy + c(-0.42, -0.02 + 0.16 * sin(sh), -0.42) * s,
+                     id = paste0(id, "b"), who = id)
+  rbind(head, body)
+}
+grid <- expand.grid(col = 1:10, row = 1:5)
+grid$who <- seq_len(nrow(grid))
+carrier_id <- grid$who[grid$col == 7 & grid$row == 5]
+people <- do.call(rbind, Map(person, grid$col, grid$row * 1.15, grid$who))
+people$carrier <- people$who == carrier_id
+
+light_and_dark(function() {
+  ggplot(people, aes(x, y, group = id)) +
+    geom_polygon(aes(fill = carrier), show.legend = FALSE) +
+    annotate("segment", x = 7, xend = 7, y = 5 * 1.15 + 0.58, yend = 5 * 1.15 + 0.82,
+             colour = ink, linewidth = 0.4) +
+    annotate("text", x = 7, y = 5 * 1.15 + 1.05, label = "1 carrier", colour = ink,
+             fontface = "bold", size = 4.2) +
+    scale_fill_manual(values = c(`FALSE` = quiet, `TRUE` = col_carry)) +
+    coord_fixed(xlim = c(0.5, 10.5), ylim = c(0.6, 7.1), clip = "off") +
+    labs(title = "About 1 person in 50 is an SMA carrier",
+         subtitle = "Carriers have one functional SMN1 allele, so they have no symptoms. Most never know.",
+         caption = "Published carrier frequency is 1 in 40 to 1 in 60 (Prior, Genetics in Medicine, 2008).\n1 in 50 is the middle of that range.") +
+    theme_picture
+})
+```
+
+```{r births, fig.width=7, fig.height=7.4, fig.alt="A square grid of 10,000 small gray dots with a single aqua dot, circled and labeled 1 baby with SMA."}
+births <- expand.grid(col = 1:100, row = 1:100)
+births$sma <- births$col == 62 & births$row == 41
+
+light_and_dark(function() {
+  ggplot(births, aes(col, row)) +
+    geom_point(data = subset(births, !sma), colour = quiet, size = 0.55) +
+    geom_point(data = subset(births, sma), colour = col_sma, size = 2.2) +
+    geom_point(data = subset(births, sma), colour = ink, size = 7, shape = 21, stroke = 0.5) +
+    annotate("segment", x = 64, xend = 76, y = 43, yend = 53, colour = ink, linewidth = 0.4) +
+    annotate("label", x = 76, y = 55, label = "1 baby with SMA", colour = ink,
+             fontface = "bold", size = 4.2, fill = bg, label.size = 0) +
+    coord_fixed(clip = "off") +
+    labs(title = "About 1 birth in 10,000",
+         subtitle = "Every dot is one baby. There are 10,000 dots.",
+         caption = "Source: Prior, Genetics in Medicine, 2008.") +
+    theme_picture
+})
+```
+
+## When both parents are carriers
+
+```{r punnett, fig.width=7.4, fig.height=7, fig.alt="A Punnett square for two carrier parents, each with genotype A a. The four offspring boxes are A A, unaffected and not a carrier; A a twice, unaffected carriers; and a a, affected with SMA. Genotype ratio 1 to 2 to 1."}
+punnett <- data.frame(
+  x = c(1, 2, 1, 2), y = c(2, 2, 1, 1),
+  genotype  = c("AA", "Aa", "Aa", "aa"),
+  phenotype = c("Unaffected", "Unaffected", "Unaffected", "SMA"),
+  status    = c("not a carrier", "carrier", "carrier", "affected"),
+  group     = c("AA", "Aa", "Aa", "aa")
+)
+
+light_and_dark(function() {
+  ggplot(punnett, aes(x, y)) +
+    geom_tile(aes(fill = group), width = 0.96, height = 0.96, show.legend = FALSE) +
+    geom_text(aes(label = genotype), colour = on_fill, fontface = "bold.italic", size = 11, nudge_y = 0.12) +
+    geom_text(aes(label = phenotype), colour = on_fill, fontface = "bold", size = 4.4, nudge_y = -0.14) +
+    geom_text(aes(label = status), colour = on_fill, size = 3.8, nudge_y = -0.28) +
+    # gametes from each parent
+    annotate("text", x = c(1, 2), y = 2.66, label = c("A", "a"),
+             colour = ink, size = 9, fontface = "bold.italic") +
+    annotate("text", x = 0.34, y = c(2, 1), label = c("A", "a"),
+             colour = ink, size = 9, fontface = "bold.italic") +
+    annotate("text", x = 1.5, y = 3.06, label = "Parent 1 (Aa)\ngametes", colour = ink_soft,
+             size = 3.9, lineheight = 1) +
+    annotate("text", x = -0.22, y = 1.5, label = "Parent 2 (Aa)\ngametes", colour = ink_soft,
+             size = 3.9, lineheight = 1) +
+    scale_fill_manual(values = c("AA" = col_no, "Aa" = col_carry, "aa" = col_sma)) +
+    coord_fixed(xlim = c(-0.55, 2.5), ylim = c(0.5, 3.2), clip = "off") +
+    labs(title = "Aa x Aa: a cross between two carriers",
+         subtitle = "Genotype ratio 1 AA : 2 Aa : 1 aa.  Phenotype ratio 3 unaffected : 1 affected.",
+         caption = "A = functional SMN1 allele (dominant).  a = deleted or non-functional SMN1 allele (recessive).\nSMA is autosomal recessive, so only the aa genotype is affected.") +
+    theme_picture
+})
+```
+
+SMA is an autosomal recessive condition. A carrier is heterozygous (*Aa*): one functional SMN1 allele is enough, so carriers are unaffected. When both parents are carriers, each offspring has a 1 in 4 chance of being homozygous recessive (*aa*) and affected, a 1 in 2 chance of being a carrier, and a 1 in 4 chance of inheriting two functional alleles. The probabilities are the same for every pregnancy, because each one is an independent event.
+
+## When a parent tests negative
+
+A child has SMA, and one parent's carrier test comes back with two copies of SMN1, which reads as "not a carrier." There are two main explanations. Either the parent really is not a carrier and the deletion arose as a new (de novo) mutation in the egg or sperm, or the parent is a carrier that the test cannot see.
+
+The standard carrier test counts SMN1 copies. It misses "silent" carriers who have two copies on one chromosome and none on the other (written 2+0), and carriers of a small mutation inside a copy that is still counted.
+
+```{r odds-model}
+# The model, in three published numbers.
+de_novo_per_case   <- 0.02             # about 2% of SMA cases involve a de novo mutation (Prior 2010)
+de_novo_per_parent <- de_novo_per_case / 2   # assumption: split evenly between the two parents
+detection          <- 0.9492           # share of carriers the copy-count test detects (Hendrickson 2009, Caucasian)
+
+n <- 1000                              # imagine 1,000 parents of a child with SMA
+not_carrier <- n * de_novo_per_parent          # new mutation
+carrier     <- n - not_carrier
+detected    <- round(carrier * detection)
+missed      <- carrier - detected
+p_de_novo   <- not_carrier / (not_carrier + missed)   # Bayes' rule, in counts
+```
+
+```{r odds-tree, fig.width=8.6, fig.height=5.6, fig.alt="A probability tree in counts. Of 1,000 parents of a child with SMA, 990 are carriers and 10 are not carriers because the mutation was new. Of the 990 carriers, the test detects 940 and misses 50. All 10 non-carriers show two copies. So 60 parents get a not-a-carrier result: 50 hidden carriers and 10 new mutations."}
+box <- data.frame(
+  x = c(5, 3, 8, 1.5, 4.5, 8),
+  y = c(4.6, 3.1, 3.1, 1.5, 1.5, 1.5),
+  n = c(n, carrier, not_carrier, detected, missed, not_carrier),
+  what = c("parents of a child with SMA",
+           "are carriers", "are not carriers:\nnew (de novo) mutation",
+           "test shows 1 copy:\ncarrier detected",
+           "test shows 2 copies:\ncarrier missed", "test shows 2 copies"),
+  kind = c("all", "carrier", "no", "found", "carrier", "no")
+)
+edges <- data.frame(x = c(5, 5, 3, 3, 8), y = c(4.25, 4.25, 2.72, 2.72, 2.62),
+                    xend = c(3, 8, 1.5, 4.5, 8), yend = c(3.48, 3.58, 1.98, 1.98, 1.98))
+
+light_and_dark(function() {
+  box_text <- ifelse(box$kind %in% c("carrier", "no"), on_fill, ink)   # dark text on colored boxes
+  ggplot() +
+    geom_segment(data = edges, aes(x, y, xend = xend, yend = yend), colour = ink_soft, linewidth = 0.5) +
+    geom_tile(data = box, aes(x, y, fill = kind), width = 2.55, height = 0.92, show.legend = FALSE) +
+    geom_text(data = box, aes(x, y + 0.2, label = format(n, big.mark = ",")),
+              colour = box_text, fontface = "bold", size = 5.4) +
+    geom_text(data = box, aes(x, y - 0.16, label = what), colour = box_text, size = 3.25, lineheight = 0.95) +
+    # the 60 parents with a "not a carrier" result
+    annotate("segment", x = 3.25, xend = 9.25, y = 0.86, yend = 0.86, colour = ink, linewidth = 0.5) +
+    annotate("segment", x = c(3.25, 9.25), xend = c(3.25, 9.25), y = 0.86, yend = 0.98,
+             colour = ink, linewidth = 0.5) +
+    annotate("text", x = 6.25, y = 0.42, colour = ink, fontface = "bold", size = 4, lineheight = 1,
+             label = paste0(missed + not_carrier, " parents get a \"not a carrier\" result.\n",
+                            "A new mutation explains ", not_carrier, " of them, about 1 in ",
+                            round(1 / p_de_novo), ".")) +
+    scale_fill_manual(values = c(all = faint, found = quiet, carrier = col_carry, no = col_no)) +
+    coord_cartesian(xlim = c(0.1, 9.5), ylim = c(0.1, 5.1), clip = "off") +
+    labs(title = "Following 1,000 parents through the test",
+         subtitle = "Counts instead of percentages make the conditional probability easier to see.",
+         caption = "A model, not a diagnosis. Inputs: about 2% of SMA cases are de novo (Prior 2010), split evenly between parents as a simplifying\nassumption; the copy-count test detects 94.9% of carriers (Hendrickson 2009, Caucasian group). Counts are rounded.") +
+    theme_picture
+})
+```
+
+```{r odds-sixty, fig.width=8, fig.height=5.4, fig.alt="Sixty human silhouettes in six rows of ten, representing parents who test as not a carrier. Fifty are orange, carriers the test missed. Ten are blue, true non-carriers where the mutation was new."}
+grid60 <- expand.grid(col = 1:10, row = 1:6)
+grid60$who <- seq_len(nrow(grid60))
+sixty <- do.call(rbind, Map(person, grid60$col, grid60$row * 1.15, grid60$who))
+sixty$is_new <- sixty$who > (missed)          # the last ten (top row) are the new mutations
+
+light_and_dark(function() {
+  ggplot(sixty, aes(x, y, group = id)) +
+    geom_polygon(aes(fill = is_new), show.legend = FALSE) +
+    annotate("text", x = 10.9, y = 6 * 1.15, hjust = 0, colour = ink, fontface = "bold", size = 4,
+             label = "10 not carriers:\nnew mutation", lineheight = 0.95) +
+    annotate("text", x = 10.9, y = 3 * 1.15, hjust = 0, colour = ink, fontface = "bold", size = 4,
+             label = "50 carriers\nthe test missed", lineheight = 0.95) +
+    scale_fill_manual(values = c(`FALSE` = col_carry, `TRUE` = col_no)) +
+    coord_fixed(xlim = c(0.5, 13.6), ylim = c(0.6, 7.6), clip = "off") +
+    labs(title = "The 60 parents who test as \"not a carrier\"",
+         subtitle = "The intuitive answer is a new mutation. The more likely answer is a carrier the test can't see.") +
+    theme_picture
+})
+```
+
+The surprise is in the conditional probability. New mutations are rare, but so are missed carriers, and missed carriers are about five times more common. So when a parent of a child with SMA tests as "not a carrier," the probability that the mutation was truly new is about `r round(100 * p_de_novo)`%, not close to 100%.
+
+### It depends on how good the test is
+
+The copy-count test detects a different share of carriers in different populations, because the two-copy chromosome behind the silent 2+0 genotype is more common in some groups than others. The same calculation with each published detection rate:
+
+```{r odds-by-group, fig.width=8, fig.height=4.2, fig.alt="Horizontal bar chart of the probability that a negative test in a parent reflects a new mutation, by the population the detection rate was measured in. Caucasian 17 percent, Asian 12 percent, Hispanic 10 percent, Ashkenazi Jewish 9 percent, African American 3 percent."}
+groups <- data.frame(
+  group     = c("Caucasian", "Ashkenazi Jewish", "Asian", "African American", "Hispanic"),
+  detection = c(0.9492, 0.9016, 0.9255, 0.7112, 0.9057)      # Hendrickson et al. 2009, Table 3
+)
+groups$p_new <- de_novo_per_parent /
+  (de_novo_per_parent + (1 - de_novo_per_parent) * (1 - groups$detection))
+groups$group <- reorder(groups$group, groups$p_new)
+
+light_and_dark(function() {
+  ggplot(groups, aes(p_new, group)) +
+    geom_col(fill = col_no, width = 0.55) +
+    geom_text(aes(label = paste0(round(100 * p_new), "%")), hjust = -0.25, colour = ink,
+              fontface = "bold", size = 4.2) +
+    geom_text(aes(x = 0, label = paste0("test detects ", sprintf("%.0f", 100 * detection), "% of carriers")),
+              hjust = 0, nudge_y = 0.44, colour = ink_soft, size = 3.1) +
+    scale_x_continuous(limits = c(0, 0.22), expand = c(0, 0)) +
+    labs(title = "Probability that a negative test means a new mutation",
+         subtitle = "The better the test finds carriers, the more a negative result points to a new mutation.",
+         caption = "Detection rates: Hendrickson et al., Journal of Medical Genetics, 2009. Group names are the paper's.") +
+    theme_picture +
+    theme(axis.text.y = element_text(colour = ink, size = 11, hjust = 1, margin = margin(r = 8)))
+})
+```
+
+**What this model leaves out.** New mutations arise more often in sperm than in eggs, so splitting the 2% evenly between parents is a simplification. The model also ignores laboratory error. Follow-up testing, such as markers that travel with the two-copy chromosome, or testing the parent's own parents, can separate a silent carrier from a true new mutation in a real family.
+
+## SMN2 copy number and SMA type
+
+Nearly everyone with SMA has lost SMN1 on both chromosomes, so the *SMN2* gene is the only source of SMN protein left. Because of c.840C>T, each copy of SMN2 makes only a small amount of full-length protein. People carry different numbers of SMN2 copies, and the question here is whether the number of copies is associated with the clinical type of SMA: type I (onset in the first months of life, the most severe), type II (intermediate) or type III (the mildest of the three).
+
+> **About the data.** These counts come from Feldkötter and colleagues (2002), who studied 375 patients with SMA types I, II and III and found 1 to 4 copies of SMN2. Type 0, type IV and people with 5 or more copies are not in this table. I would prefer to use the larger compilation by [Calucho and colleagues (2018)](https://pubmed.ncbi.nlm.nih.gov/29433793/), which brings together 3,459 patients, but I don't have access to the full paper right now. When I do, I'll update this section.
+
+```{r smn2-data}
+# Feldkötter et al. 2002, American Journal of Human Genetics 70:358-368, Table 3.
+# 375 patients with SMA, counted by clinical type and SMN2 copy number.
+smn2 <- matrix(c(13, 138, 37,  0,
+                  0,  12, 90,  8,
+                  0,   3, 39, 35),
+               nrow = 3, byrow = TRUE,
+               dimnames = list(type   = c("Type I", "Type II", "Type III"),
+                               copies = c("1", "2", "3", "4")))
+smn2_long <- as.data.frame(as.table(smn2), responseName = "n")
+smn2_long$share <- smn2_long$n / rowSums(smn2)[smn2_long$type]
+type_n <- rowSums(smn2)
+
+copy_cols <- c("1" = "#c7efe5", "2" = "#6fd6bd", "3" = "#00b894", "4" = "#00695a")
+```
+
+```{r smn2-bars, fig.width=8.6, fig.height=4.6, fig.alt="Three horizontal bars, one for each SMA type, each divided by SMN2 copy number. Type I, 188 patients: 13 with one copy, 138 with two, 37 with three, none with four. Type II, 110 patients: 12 with two copies, 90 with three, 8 with four. Type III, 77 patients: 3 with two copies, 39 with three, 35 with four."}
+bars <- smn2_long[smn2_long$n > 0, ]
+bars$type   <- factor(bars$type, levels = rev(rownames(smn2)))
+bars$copies <- factor(bars$copies, levels = c("4", "3", "2", "1"))   # stack order: 1 copy on the left
+bars <- bars[order(bars$type, as.integer(as.character(bars$copies))), ]   # left to right
+bars$mid <- ave(bars$share, bars$type, FUN = function(x) cumsum(x) - x / 2)
+bars$lab_col <- ifelse(bars$copies == "4", "white", on_fill)
+
+light_and_dark(function() {
+  ggplot(bars, aes(share, type, fill = copies)) +
+    geom_col(width = 0.62, colour = bg, linewidth = 1) +
+    geom_text(aes(x = mid, label = n, colour = lab_col), fontface = "bold", size = 4.2) +
+    scale_colour_identity() +
+    scale_fill_manual(values = copy_cols, breaks = c("1", "2", "3", "4"),
+                      labels = c("1 copy", "2 copies", "3 copies", "4 copies"),
+                      name = "SMN2 copy number") +
+    scale_y_discrete(labels = function(t) paste0(t, "\nn = ", type_n[t])) +
+    scale_x_continuous(expand = c(0, 0)) +
+    labs(title = "More SMN2 copies, milder SMA",
+         subtitle = "Each bar is all the patients with one type of SMA. The numbers are patients.",
+         caption = "Data: Feldkötter et al., American Journal of Human Genetics, 2002 (375 patients, Table 3).") +
+    theme_picture +
+    theme(axis.text.y = element_text(colour = ink, size = 11, hjust = 1, lineheight = 1.1,
+                                     margin = margin(r = 8)),
+          legend.position = "top", legend.justification = "left",
+          legend.title = element_text(colour = ink_soft, size = 10),
+          legend.text = element_text(colour = ink, size = 10),
+          legend.key.size = unit(0.45, "cm"), legend.margin = margin(b = 6))
+})
+```
+
+The picture already suggests the answer. Most patients with type I have two copies, most with type II have three, and nearly half of those with type III have four. A chi-squared test of independence asks whether a pattern this strong could plausibly appear by chance if copy number and type were unrelated.
+
+**Hypotheses.** H~0~: SMN2 copy number and SMA type are independent. H~a~: they are associated. Significance level α = 0.05.
+
+```{r smn2-test}
+test <- chisq.test(smn2)
+test
+
+# How many expected counts are below 5? (The test's requirement.)
+round(test$expected, 1)
+
+# Because two expected counts are below 5, confirm with a simulated p-value.
+set.seed(325)
+sim <- chisq.test(smn2, simulate.p.value = TRUE, B = 100000)
+
+# Effect size: Cramér's V
+cramers_v <- sqrt(unname(test$statistic) / (sum(smn2) * (min(dim(smn2)) - 1)))
+```
+
+```{r smn2-residuals, fig.width=8.6, fig.height=4.8, fig.alt="A grid of twelve tiles, SMA type by SMN2 copy number, each showing the observed number of patients and the number expected if type and copy number were independent. Type I has far more patients than expected with one or two copies and far fewer with three or four. Type II has more than expected with three copies. Type III has far more than expected with four copies."}
+res <- smn2_long
+res$expected <- as.vector(test$expected)
+res$resid    <- as.vector(test$residuals)       # Pearson residuals
+res$type     <- factor(res$type, levels = rev(rownames(smn2)))
+lim <- max(abs(res$resid))
+
+light_and_dark(function() {
+  ggplot(res, aes(copies, type, fill = resid)) +
+    geom_tile(colour = bg, linewidth = 2) +
+    geom_text(aes(label = n), colour = on_fill, fontface = "bold", size = 6, nudge_y = 0.12) +
+    geom_text(aes(label = paste0("expected ", sprintf("%.1f", expected))), colour = on_fill,
+              size = 3.3, nudge_y = -0.2) +
+    scale_fill_gradient2(low = "#9b72c7", mid = "#f0f0f0", high = "#00b894", midpoint = 0,
+                         limits = c(-lim, lim), breaks = c(-lim * 0.8, 0, lim * 0.8),
+                         labels = c("fewer than expected", "as expected", "more than expected"),
+                         name = NULL) +
+    scale_x_discrete(position = "top",
+                     labels = c("1 copy", "2 copies", "3 copies", "4 copies")) +
+    scale_y_discrete(labels = function(t) paste0(t, "\nn = ", type_n[t])) +
+    labs(title = "Observed patients against what independence predicts",
+         subtitle = "Large number: patients observed. Color: Pearson residual, (observed - expected) / sqrt(expected).",
+         caption = "Expected count = row total x column total / 375. Data: Feldkötter et al. 2002.") +
+    theme_picture +
+    theme(axis.text.y = element_text(colour = ink, size = 11, hjust = 1, lineheight = 1.1,
+                                     margin = margin(r = 8)),
+          axis.text.x.top = element_text(colour = ink, size = 11, margin = margin(b = 6)),
+          legend.position = "bottom", legend.key.width = unit(2.2, "cm"),
+          legend.key.height = unit(0.3, "cm"),
+          legend.text = element_text(colour = ink_soft, size = 9))
+})
+```
+
+**Result.** χ^2^ = `r round(test$statistic, 1)` with `r test$parameter` degrees of freedom, p `r ifelse(test$p.value < 0.001, "< 0.001", paste("=", round(test$p.value, 3)))`. We reject H~0~: SMN2 copy number and SMA type are associated in these 375 patients. Cramér's V is `r sprintf("%.2f", cramers_v)`, which is a strong association for a table of this size.
+
+**Requirements.** The chi-squared approximation is appropriate when all expected counts are at least 1 and no more than 20% are below 5. Here `r sum(test$expected < 5)` of 12 expected counts are below 5 (the smallest is `r round(min(test$expected), 1)`), so the requirement is met. A simulated p-value from 100,000 random tables agrees (p = `r format(sim$p.value, scientific = FALSE, digits = 1)`, the smallest value that many simulations can report).
+
+### Associated is not the same as determined
+
+The test says copy number and type go together. It does not say that copy number decides the type. The clearest way to see that is to look only at the patients who had 3 copies of SMN2.
+
+```{r smn2-three, fig.width=8.6, fig.height=4.9, fig.alt="One hundred sixty-six human silhouettes, all patients with three copies of SMN2, in three groups: 37 had type I, 90 had type II and 39 had type III."}
+three <- smn2[, "3"]                                   # 37, 90, 39
+blocks <- do.call(rbind, lapply(seq_along(three), function(k) {
+  i <- seq_len(three[k]) - 1
+  data.frame(type = names(three)[k],
+             cx = (k - 1) * 11.5 + i %% 10 + 1,        # each group is 10 people wide
+             cy = -(i %/% 10) * 1.15)
+}))
+blocks$who <- seq_len(nrow(blocks))
+crowd <- do.call(rbind, Map(person, blocks$cx, blocks$cy, blocks$who))
+heads <- data.frame(x = (seq_along(three) - 1) * 11.5 + 1, y = 1.55,
+                    big = paste0(three, " had ", tolower(substr(names(three), 1, 1)),
+                                 substring(names(three), 2)))
+
+light_and_dark(function() {
+  ggplot(crowd, aes(x, y)) +
+    geom_polygon(aes(group = id), fill = col_sma) +
+    geom_text(data = heads, aes(x - 0.3, y, label = big), hjust = 0, colour = ink,
+              fontface = "bold", size = 4.6) +
+    coord_fixed(xlim = c(0.5, 33.6), ylim = c(-9.8, 2), clip = "off") +
+    labs(title = "Same 3 copies of SMN2, three different types of SMA",
+         subtitle = "Each figure is one of the 166 patients in the study who had 3 copies.",
+         caption = "The size of each group also reflects how many patients of each type were in the study, so read these as counts, not as odds.\nData: Feldkötter et al. 2002.") +
+    theme_picture
+})
+```
+
+With 3 copies, `r smn2["Type I", "3"]` patients had type I, `r smn2["Type II", "3"]` had type II and `r smn2["Type III", "3"]` had type III. So SMN2 copy number alone cannot predict the course of the disease for one person. Other things matter too, such as variants inside SMN2 and other modifier genes.
+
+**What else the test does not say.** The types were assigned clinically, and the data were collected before disease-modifying treatment existed. The chi-squared test also ignores that both variables are ordered. A test for trend would use that information.
+
+## Sources
+
+* Prior TW. Carrier screening for spinal muscular atrophy. *Genetics in Medicine*, 2008. [Full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC3110347/)
+* Prior TW. Perspectives and diagnostic considerations in spinal muscular atrophy. *Genetics in Medicine*, 2010. [Full text](https://www.nature.com/articles/gim201026)
+* Hendrickson BC, et al. Differences in SMN1 allele frequencies among ethnic groups within North America. *Journal of Medical Genetics*, 2009. [Full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC2729371/)
+* Feldkötter M, et al. Quantitative analyses of SMN1 and SMN2 based on real-time LightCycler PCR. *American Journal of Human Genetics*, 2002. [Full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC419987/)
+* Calucho M, et al. Correlation between SMA type and SMN2 copy number revisited. *Neuromuscular Disorders*, 2018. [PubMed](https://pubmed.ncbi.nlm.nih.gov/29433793/) (not yet used here)
+
+This page is a model built from published rates. It is not medical or genetic advice.
+
