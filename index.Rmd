@@ -14,11 +14,17 @@ That question is why this notebook exists. I have a curious mind, so I gravitate
 
 ----
 
+## What's available
+
+<a class="page-card" href="WhatAreTheOdds.html">
+<span class="page-card-title">What are the odds?</span>
+<span class="page-card-text">The probability behind SMA inheritance in five pictures, with the first chi-squared test.</span>
+</a>
+
 ## What's coming
 
 I'm adding one page at a time, each built around SMA.
 
-* [What are the odds?](WhatAreTheOdds.html) The probability behind SMA inheritance, with the first chi-squared test
 * Describing data (planned)
 * t tests (planned)
 * Wilcoxon tests (planned)
