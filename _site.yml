@@ -1,9 +1,6 @@
 name: "statistics-notebook"
 navbar:
   title: "SMA Statistics Notebook"
-  left:
-    - text: "What are the odds?"
-      href: WhatAreTheOdds.html
   right:
     - text: "← iccesar.com"
       href: https://iccesar.com

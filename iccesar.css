@@ -179,3 +179,20 @@ footer.credit a:hover { color: var(--link-hover); }
 
 /* R output blocks */
 pre:not([class]) { background: var(--code-bg); color: var(--text); border-color: var(--rule); }
+
+/* Home page: one card per finished page */
+a.page-card, a.page-card:visited {
+  display: block;
+  margin: 14px 0;
+  padding: 16px 20px;
+  background: var(--callout);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  text-decoration: none;
+  color: var(--text);
+}
+a.page-card:hover, a.page-card:focus { border-color: var(--accent); color: var(--text); }
+.page-card-title { display: block; font-weight: 800; font-size: 1.15em; color: var(--heading); }
+a.page-card:hover .page-card-title { color: var(--link-hover); }
+.page-card-text { display: block; margin-top: 2px; }

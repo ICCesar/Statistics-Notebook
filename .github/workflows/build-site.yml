@@ -5,7 +5,7 @@ name: Build site
 
 on:
   push:
-    branches: [github-build, v1-trim, own-pages-only, fix-fonts, odds-page, master]
+    branches: [github-build, v1-trim, own-pages-only, fix-fonts, odds-page, home-sections, master]
   workflow_dispatch:
 
 permissions:
