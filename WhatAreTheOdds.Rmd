@@ -110,14 +110,14 @@ light_and_dark(function() {
     coord_cartesian(xlim = c(0, 13.2), ylim = c(0.2, 8.9), clip = "off") +
     labs(title = "Zooming in on one nucleotide",
          subtitle = "Each bar is a step closer. Bar lengths use a log scale, or the last four would be invisible.",
-         caption = "Sequence shown: the first 13 nucleotides of exon 7 (coding strand). The change is at position 6 of the exon.\nSizes are rounded. Genome and chromosome 5: GRCh38 assembly. SMN1: chr5:70,925,030-70,953,942.") +
+         caption = "Sequence shown: the first 13 nucleotides of exon 7 (coding strand). The change is at position 6 of the exon.\nSizes are rounded. Genome and chromosome 5: GRCh38 assembly. SMN1: Ensembl gene record, chr5:70,925,030-70,953,942.") +
     theme_picture
 })
 ```
 
-SMN1 and SMN2 are nearly identical genes. The difference that matters most is a single nucleotide substitution at position 6 of exon 7, written c.840C>T: a cytosine in SMN1 is a thymine in SMN2. The substitution doesn't change the amino acid, but it disrupts splicing, so most SMN2 transcripts skip exon 7 and only a small share produce full-length SMN protein.
+SMN1 and SMN2 are nearly identical genes. The difference that matters most is a single nucleotide substitution at position 6 of exon 7, written c.840C>T: a cytosine in SMN1 is a thymine in SMN2. The substitution doesn't change the amino acid, but it disrupts splicing, so most SMN2 transcripts skip exon 7 and only a small share produce full-length SMN protein (Prior 2008).
 
-**Reading the notation.** c.840C>T follows the standard (HGVS) way of writing a DNA variant. The "c." means the position is counted along the coding DNA sequence, starting at the A of the ATG start codon. 840 is the position, which falls on the 6th nucleotide of exon 7. "C>T" means a substitution: the reference C is replaced by a T.
+> **Reading the notation: c.840C>T.** This follows the standard (HGVS) way of writing a DNA variant. The "c." means the position is counted along the coding DNA sequence, starting at the A of the ATG start codon. 840 is the position, which falls on the 6th nucleotide of exon 7. "C>T" means a substitution: the reference C is replaced by a T.
 
 ## How common is it?
 
@@ -149,7 +149,7 @@ light_and_dark(function() {
     scale_fill_manual(values = c(`FALSE` = quiet, `TRUE` = col_carry)) +
     coord_fixed(xlim = c(0.5, 10.5), ylim = c(0.6, 7.1), clip = "off") +
     labs(title = "About 1 person in 50 is an SMA carrier",
-         subtitle = "Carriers have one functional SMN1 allele, so they have no symptoms. Most never know.",
+         subtitle = "Carriers have one functional SMN1 allele, so they have no symptoms.",
          caption = "Published carrier frequency is 1 in 40 to 1 in 60 (Prior, Genetics in Medicine, 2008).\n1 in 50 is the middle of that range.") +
     theme_picture
 })
@@ -301,7 +301,7 @@ The copy-count test detects a different share of carriers in different populatio
 ```{r odds-by-group, fig.width=8, fig.height=4.2, fig.alt="Horizontal bar chart of the probability that a negative test in a parent reflects a new mutation, by the population the detection rate was measured in. Caucasian 17 percent, Asian 12 percent, Hispanic 10 percent, Ashkenazi Jewish 9 percent, African American 3 percent."}
 groups <- data.frame(
   group     = c("Caucasian", "Ashkenazi Jewish", "Asian", "African American", "Hispanic"),
-  detection = c(0.9492, 0.9016, 0.9255, 0.7112, 0.9057)      # Hendrickson et al. 2009, Table 3
+  detection = c(0.9492, 0.9016, 0.9255, 0.7112, 0.9057)      # Hendrickson et al. 2009, Table 5
 )
 groups$p_new <- de_novo_per_parent /
   (de_novo_per_parent + (1 - de_novo_per_parent) * (1 - groups$detection))
@@ -323,7 +323,7 @@ light_and_dark(function() {
 })
 ```
 
-**What this model leaves out.** New mutations arise more often in sperm than in eggs, so splitting the 2% evenly between parents is a simplification. The model also ignores laboratory error. Follow-up testing, such as markers that travel with the two-copy chromosome, or testing the parent's own parents, can separate a silent carrier from a true new mutation in a real family.
+**What this model leaves out.** New mutations arise more often in sperm than in eggs, so splitting the 2% evenly between parents is a simplification. The model also ignores laboratory error. In a real family, genetic counseling uses further testing and a Bayesian risk calculation to tell a silent carrier from a true new mutation (Prior 2008).
 
 ## SMN2 copy number and SMA type
 
@@ -465,7 +465,7 @@ light_and_dark(function() {
 })
 ```
 
-With 3 copies, `r smn2["Type I", "3"]` patients had type I, `r smn2["Type II", "3"]` had type II and `r smn2["Type III", "3"]` had type III. So SMN2 copy number alone cannot predict the course of the disease for one person. Other things matter too, such as variants inside SMN2 and other modifier genes.
+With 3 copies, `r smn2["Type I", "3"]` patients had type I, `r smn2["Type II", "3"]` had type II and `r smn2["Type III", "3"]` had type III. So SMN2 copy number alone cannot predict the course of the disease for one person. Other things matter too, such as variants inside SMN2 (for example c.859G>C) and other modifier genes such as *PLS3* (Prior 2010).
 
 **What else the test does not say.** The types were assigned clinically, and the data were collected before disease-modifying treatment existed. The chi-squared test also ignores that both variables are ordered. A test for trend would use that information.
 
