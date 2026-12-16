@@ -21,12 +21,16 @@ That question is why this notebook exists. I have a curious mind, so I gravitate
 <span class="page-card-text">The probability behind SMA inheritance in five pictures, with the first chi-squared test.</span>
 </a>
 
+<a class="page-card" href="tTests.html">
+<span class="page-card-title">t Tests</span>
+<span class="page-card-text">Did nusinersen improve motor function? Two t tests rebuilt from the published results of the CHERISH trial.</span>
+</a>
+
 ## What's coming
 
 I'm adding one page at a time, each built around SMA.
 
 * Describing data (planned)
-* t tests (planned)
 * Wilcoxon tests (planned)
 * Kruskal-Wallis (planned)
 * ANOVA (planned)
