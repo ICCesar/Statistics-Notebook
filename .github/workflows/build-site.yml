@@ -6,6 +6,8 @@ name: Build site
 on:
   push:
     branches: [github-build, v1-trim, own-pages-only, fix-fonts, odds-page, home-sections, master]
+  # Build (never publish) every pull request, so new branches need no edit here.
+  pull_request:
   workflow_dispatch:
 
 permissions:
