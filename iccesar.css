@@ -196,3 +196,6 @@ a.page-card:hover, a.page-card:focus { border-color: var(--accent); color: var(-
 .page-card-title { display: block; font-weight: 800; font-size: 1.15em; color: var(--heading); }
 a.page-card:hover .page-card-title { color: var(--link-hover); }
 .page-card-text { display: block; margin-top: 2px; }
+
+/* Display formulas (MathML, drawn by the browser) */
+math[display="block"] { margin: 1.1em 0; font-size: 1.15em; }

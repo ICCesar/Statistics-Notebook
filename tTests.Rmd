@@ -1,0 +1,319 @@
+---
+title: "t Tests"
+output:
+  html_document:
+    code_folding: hide
+    mathjax: null
+    pandoc_args: ["--mathml"]
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, dpi = 150,
+                      dev.args = list(bg = "transparent"))   # pictures sit on the page color
+library(ggplot2)
+
+# Every picture is drawn twice, once for light mode and once for dark mode.
+# The page shows whichever one matches the reader's device.
+# Each color always means the same thing on this page.
+# bg is the color of the page behind the picture.
+palettes <- list(
+  light = list(bg = "#ffffff", ink = "#191919", ink_soft = "#666666",
+               quiet = "#d9d9d9", faint = "#f0f0f0",
+               col_no = "#257de0", col_carry = "#f47230", col_sma = "#00b894"),
+  dark  = list(bg = "#241e1c", ink = "#f3ede8", ink_soft = "#a89a93",
+               quiet = "#6b5d57", faint = "#3a302c",
+               col_no = "#338ced", col_carry = "#e76624", col_sma = "#00a888")
+)
+# blue = not a carrier, orange = carrier, aqua = has SMA
+on_fill <- "#191919"       # text that sits on a colored shape, same in both modes
+
+set_mode <- function(mode) {
+  list2env(palettes[[mode]], envir = globalenv())
+  theme_picture <<- theme_void(base_size = 13) +
+    theme(plot.title = element_text(face = "bold", colour = ink, size = 15,
+                                    margin = margin(b = 4)),
+          plot.subtitle = element_text(colour = ink_soft, size = 11,
+                                       margin = margin(b = 10)),
+          plot.caption = element_text(colour = ink_soft, size = 8.5, hjust = 0,
+                                      margin = margin(t = 10)),
+          plot.title.position = "plot", plot.caption.position = "plot",
+          plot.background = element_rect(fill = NA, colour = NA),
+          plot.margin = margin(12, 12, 12, 12))
+}
+set_mode("light")
+
+light_and_dark <- function(draw) {
+  for (mode in c("light", "dark")) { set_mode(mode); print(draw()) }
+  set_mode("light")
+}
+
+# Tag the first picture of a chunk "fig-light" and the second "fig-dark".
+knitr::knit_hooks$set(plot = function(x, options) {
+  cls <- if (options$fig.cur == 2) "fig-dark" else "fig-light"
+  sprintf('<img src="%s" alt="%s" class="%s" width="%d" />',
+          x, options$fig.alt, cls, round(options$fig.width * 96))
+})
+```
+
+<style>
+img.fig-light, img.fig-dark { display: block; margin: 1.2em auto; max-width: 100%; height: auto; border-radius: 6px; }
+img.fig-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  img.fig-light { display: none; }
+  img.fig-dark { display: block; }
+}
+</style>
+
+A t test compares means. It asks whether a difference between two averages is larger than chance alone would produce. Each example on this page uses real SMA data from people, and the R code is behind the "Code" buttons.
+
+## Example 1: Did nusinersen improve motor function?
+
+**The study.** CHERISH was a phase 3 trial of nusinersen in 126 children, 2 to 12 years old, with later-onset SMA, meaning symptoms began after 6 months of age. The children were randomly assigned, 2 to 1, to intrathecal nusinersen or to a sham procedure, and neither the families nor the assessors knew which. The trial was stopped early after a planned interim analysis favored nusinersen. The numbers here are from the final analysis. The primary end point was the change in the Hammersmith Functional Motor Scale-Expanded (HFMSE) from baseline to month 15. The HFMSE scores 33 motor tasks for a total of 0 to 66, and a higher score means better motor function.
+
+**The data.** Trials do not release each child's scores. The registry does post a summary for each group: the number of children, the mean change, and a 95% confidence interval. That is enough to rebuild the test.
+
+**The method, in two steps.** A 95% confidence interval runs from a lower limit $L$ to an upper limit $U$, and it is built as the mean plus or minus $t^*$ standard errors. Turning that around gives the standard error:
+
+$$SE = \frac{U - L}{2\,t^*}$$
+
+Then, because the standard error is the standard deviation divided by $\sqrt{n}$:
+
+$$s = SE \times \sqrt{n}$$
+
+*where* $L$ and $U$ are the limits of the confidence interval, $n$ is the number of children in the group, $s$ is the standard deviation, and $t^*$ is the **critical value** of the t distribution: the cutoff that keeps the middle 95% of the distribution between $-t^*$ and $+t^*$. It is not the same as $t$, the test statistic. $t^*$ comes from the confidence level and the degrees of freedom alone. $t$ is calculated from the data.
+
+The trial's intervals come from one model fitted to all 126 children (an analysis of covariance with treatment group, age and baseline score), which leaves 126 − 4 = 122 degrees of freedom, so $t^*$ = `r sprintf("%.2f", qt(0.975, 122))`. For the sham group:
+
+$$SE = \frac{0.5 - (-2.5)}{2 \times `r sprintf("%.2f", qt(0.975, 122))`} = `r sprintf("%.2f", 3 / (2 * qt(0.975, 122)))` \qquad s = `r sprintf("%.2f", 3 / (2 * qt(0.975, 122)))` \times \sqrt{42} = `r sprintf("%.2f", 3 / (2 * qt(0.975, 122)) * sqrt(42))`$$
+
+I use this one method for every example on this page.
+
+```{r cherish-data}
+# ClinicalTrials.gov NCT02292537 (CHERISH), posted results, primary outcome:
+# change from baseline in HFMSE total score at month 15.
+# Least-squares mean with 95% confidence interval for each group.
+cherish <- data.frame(
+  group = c("Sham procedure", "Nusinersen"),
+  n     = c(42, 84),
+  mean  = c(-1.0, 3.9),
+  lower = c(-2.5, 3.0),
+  upper = c(0.5, 4.9)
+)
+
+# Step 1: recover each group's standard error from its confidence interval.
+# A 95% interval is the mean plus or minus t* standard errors.
+# Both intervals come from one model fitted to all 126 children (ANCOVA with
+# treatment group, age and baseline score), so t* uses that model's
+# 126 - 4 = 122 degrees of freedom, not each group's own.
+t_star     <- qt(0.975, sum(cherish$n) - 4)
+cherish$se <- (cherish$upper - cherish$lower) / (2 * t_star)
+
+# Step 2: recover the standard deviation, because SE = SD / sqrt(n).
+cherish$sd     <- cherish$se * sqrt(cherish$n)
+
+knitr::kable(cherish[, c("group", "n", "mean", "lower", "upper", "se", "sd")],
+             digits = 2,
+             col.names = c("Group", "n", "Mean change", "95% CI low", "95% CI high",
+                           "SE (rebuilt)", "SD (rebuilt)"))
+```
+
+```{r cherish-means, fig.width=8.6, fig.height=4.2, fig.alt="Two points with 95 percent confidence intervals on a horizontal axis of change in HFMSE score. The sham group sits at minus 1.0, with an interval from minus 2.5 to 0.5 that crosses zero. The nusinersen group sits at plus 3.9, with an interval from 3.0 to 4.9. The intervals do not overlap."}
+cherish$group <- factor(cherish$group, levels = c("Sham procedure", "Nusinersen"))
+cherish$lab   <- paste0(ifelse(cherish$mean > 0, "+", ""), sprintf("%.1f", cherish$mean), " points")
+
+light_and_dark(function() {
+  group_cols <- c("Sham procedure" = col_carry, "Nusinersen" = col_no)
+  ggplot(cherish, aes(mean, group, colour = group)) +
+    geom_vline(xintercept = 0, colour = ink_soft, linewidth = 0.4, linetype = "dashed") +
+    geom_errorbar(aes(xmin = lower, xmax = upper), width = 0.16, linewidth = 1,
+                  orientation = "y") +
+    geom_point(size = 5) +
+    geom_text(aes(label = lab), colour = ink, fontface = "bold", size = 4.4, nudge_y = 0.32) +
+    geom_text(aes(x = -4.4, label = paste0(group, "\nn = ", n)), colour = ink, hjust = 0,
+              size = 4, lineheight = 1) +
+    annotate("text", x = 0, y = 0.42, label = "no change", colour = ink_soft, size = 3.3) +
+    scale_colour_manual(values = group_cols, guide = "none") +
+    scale_x_continuous(limits = c(-4.4, 6), breaks = seq(-2, 6, 2)) +
+    scale_y_discrete(expand = expansion(add = c(0.75, 0.6))) +
+    labs(title = "Change in motor function score after 15 months",
+         subtitle = "Each point is a group mean. The bar is its 95% confidence interval.",
+         caption = "HFMSE: Hammersmith Functional Motor Scale-Expanded, 0 to 66, higher is better.\nData: ClinicalTrials.gov NCT02292537 (CHERISH), posted results.") +
+    theme_picture +
+    theme(axis.text.x = element_text(colour = ink_soft, size = 10, margin = margin(t = 6)),
+          axis.title.x = element_blank())
+})
+```
+
+The two intervals do not overlap, which already hints at the answer. The test puts a number on it.
+
+**Hypotheses.** H~0~: the mean change in HFMSE is the same in both groups (μ~nusinersen~ = μ~sham~). H~a~: the mean changes differ. Significance level α = 0.05, two-sided.
+
+**The test.** I use Welch's two-sample t test, which does not assume the two groups have the same spread. It needs only each group's mean, standard deviation and size.
+
+$$t = \frac{\bar{x}_1 - \bar{x}_2}{\sqrt{\dfrac{s_1^2}{n_1} + \dfrac{s_2^2}{n_2}}}$$
+
+*where* $\bar{x}_1$ and $\bar{x}_2$ are the two group means, $s_1$ and $s_2$ their standard deviations, and $n_1$ and $n_2$ their sizes. The bottom of the fraction is the standard error of the difference.
+
+```{r cherish-test}
+welch_from_summary <- function(m1, s1, n1, m2, s2, n2, conf = 0.95) {
+  se   <- sqrt(s1^2 / n1 + s2^2 / n2)
+  t    <- (m1 - m2) / se
+  df   <- (s1^2 / n1 + s2^2 / n2)^2 /
+          ((s1^2 / n1)^2 / (n1 - 1) + (s2^2 / n2)^2 / (n2 - 1))
+  p    <- 2 * pt(-abs(t), df)
+  half <- qt(1 - (1 - conf) / 2, df) * se
+  list(diff = m1 - m2, se = se, t = t, df = df, p = p,
+       lower = (m1 - m2) - half, upper = (m1 - m2) + half)
+}
+
+nus  <- cherish[cherish$group == "Nusinersen", ]
+sham <- cherish[cherish$group == "Sham procedure", ]
+res  <- welch_from_summary(nus$mean, nus$sd, nus$n, sham$mean, sham$sd, sham$n)
+
+# Effect size: the difference in units of a typical standard deviation
+sd_pooled <- sqrt(((nus$n - 1) * nus$sd^2 + (sham$n - 1) * sham$sd^2) / (nus$n + sham$n - 2))
+cohens_d  <- res$diff / sd_pooled
+
+round(unlist(res), 4)
+```
+
+```{r cherish-tdist, fig.width=8.6, fig.height=4.2, fig.alt="A bell-shaped t distribution centered on zero, showing the values of t expected if the two groups truly had the same mean change. The two small rejection regions in the tails are shaded. The observed t statistic of about 5.4 is marked far out in the right tail, well beyond the rejection cutoff."}
+curve_t <- data.frame(t = seq(-7, 7, length.out = 600))
+curve_t$y <- dt(curve_t$t, res$df)
+crit <- qt(0.975, res$df)
+
+light_and_dark(function() {
+  ggplot(curve_t, aes(t, y)) +
+    geom_area(fill = faint) +
+    geom_area(data = subset(curve_t, t >= crit), fill = col_carry) +
+    geom_area(data = subset(curve_t, t <= -crit), fill = col_carry) +
+    geom_line(colour = ink_soft, linewidth = 0.6) +
+    annotate("segment", x = res$t, xend = res$t, y = 0, yend = 0.2, colour = col_no, linewidth = 1.2) +
+    annotate("point", x = res$t, y = 0.2, colour = col_no, size = 4) +
+    annotate("text", x = res$t, y = 0.25, colour = ink, fontface = "bold", size = 4.2,
+             label = paste0("observed t = ", sprintf("%.1f", res$t))) +
+    annotate("text", x = 0, y = 0.16, colour = ink, size = 3.8, lineheight = 1,
+             label = "what chance alone\nwould produce") +
+    annotate("text", x = c(-crit - 0.15, crit + 0.15), y = 0.075, colour = ink_soft, size = 3.3,
+             hjust = c(1, 0), lineheight = 1,
+             label = c("rejection\nregion", "rejection\nregion")) +
+    scale_x_continuous(breaks = seq(-6, 6, 2)) +
+    labs(title = "Where the result falls if the treatment did nothing",
+         subtitle = paste0("The t distribution with ", round(res$df), " degrees of freedom. Shaded tails hold 5% of the area."),
+         caption = "t = difference in means divided by its standard error.") +
+    theme_picture +
+    theme(axis.text.x = element_text(colour = ink_soft, size = 10, margin = margin(t = 6)))
+})
+```
+
+With the numbers in:
+
+$$t = \frac{`r sprintf("%.1f", nus$mean)` - (`r sprintf("%.1f", sham$mean)`)}{\sqrt{\dfrac{`r sprintf("%.2f", nus$sd)`^2}{`r nus$n`} + \dfrac{`r sprintf("%.2f", sham$sd)`^2}{`r sham$n`}}} = \frac{`r sprintf("%.1f", res$diff)`}{`r sprintf("%.2f", res$se)`} = `r sprintf("%.2f", res$t)`$$
+
+> **Result.** Nusinersen improved the HFMSE score by **`r sprintf("%.1f", res$diff)` points** more than sham (95% CI `r sprintf("%.1f", res$lower)` to `r sprintf("%.1f", res$upper)`).  
+> Welch's t = `r sprintf("%.2f", res$t)`, `r sprintf("%.0f", res$df)` degrees of freedom, p `r ifelse(res$p < 0.001, "< 0.001", paste("=", round(res$p, 3)))`. We reject H~0~.  
+> Cohen's d = `r sprintf("%.2f", cohens_d)`, a large effect.
+
+**Checking the rebuild.** The registry reports the difference as 4.9 points with a 95% confidence interval of 3.1 to 6.7, from the trial's own model. The rebuilt test gives `r sprintf("%.1f", res$diff)` (`r sprintf("%.1f", res$lower)` to `r sprintf("%.1f", res$upper)`). Getting the same interval from the summary numbers is the evidence that the rebuild is sound.
+
+### Is 4.9 points a lot?
+
+Statistical significance says the difference is real. It does not say the difference matters to a child. The trial defined a gain of 3 points or more on the HFMSE as clinically meaningful, an amount that reflects improvement in at least two motor skills, and it reported how many children reached it.
+
+```{r cherish-responders, fig.width=8.6, fig.height=5.2, fig.alt="Two groups of 100 human silhouettes. In the sham group 26 of every 100 children gained 3 or more HFMSE points. In the nusinersen group 57 of every 100 did."}
+# One person = a head (circle) and a body (rounded shoulders, straight sides).
+person <- function(cx, cy, id, s = 1) {
+  t  <- seq(0, 2 * pi, length.out = 40)
+  head <- data.frame(x = cx + 0.17 * s * cos(t), y = cy + 0.34 * s + 0.17 * s * sin(t),
+                     id = paste0(id, "h"), who = id)
+  sh <- seq(pi, 0, length.out = 20)                       # shoulders
+  body <- data.frame(x = cx + c(-0.30, 0.30 * cos(sh), 0.30) * s,
+                     y = cy + c(-0.42, -0.02 + 0.16 * sin(sh), -0.42) * s,
+                     id = paste0(id, "b"), who = id)
+  rbind(head, body)
+}
+
+# Posted secondary outcome: share of children with a gain of 3 or more HFMSE points at month 15.
+responders <- data.frame(group = c("Sham procedure", "Nusinersen"), pct = c(26.3, 56.8))
+
+hundred <- do.call(rbind, lapply(1:2, function(k) {
+  i <- 0:99
+  data.frame(group = responders$group[k],
+             cx = (k - 1) * 12 + i %% 10 + 1,
+             cy = -(i %/% 10) * 1.15,
+             gained = i < round(responders$pct[k]))
+}))
+hundred$who <- seq_len(nrow(hundred))
+crowd <- do.call(rbind, Map(person, hundred$cx, hundred$cy, hundred$who))
+crowd <- merge(crowd, hundred[, c("who", "group", "gained")], by = "who")
+crowd <- crowd[order(crowd$who, crowd$id), ]
+heads <- data.frame(x = c(0.7, 12.7), y = 1.75,
+                    lab = paste0(responders$group, ": ", round(responders$pct), " of every 100"))
+
+light_and_dark(function() {
+  crowd$fill <- ifelse(!crowd$gained, quiet,
+                       ifelse(crowd$group == "Nusinersen", col_no, col_carry))
+  ggplot(crowd, aes(x, y)) +
+    geom_polygon(aes(group = id, fill = fill)) +
+    geom_text(data = heads, aes(x, y, label = lab), hjust = 0, colour = ink,
+              fontface = "bold", size = 4.4) +
+    scale_fill_identity() +
+    coord_fixed(xlim = c(0.5, 22.6), ylim = c(-11, 2.2), clip = "off") +
+    labs(title = "Children who gained 3 or more points",
+         subtitle = "Colored figures reached a clinically meaningful gain by month 15.",
+         caption = "Shown per 100 children. The trial had 42 children in the sham group and 84 in the nusinersen group.\nData: ClinicalTrials.gov NCT02292537, posted results (26.3% and 56.8%).") +
+    theme_picture
+})
+```
+
+## Example 2: Did each group change at all?
+
+Example 1 compared the two groups with each other. A different question is whether each group, on its own, changed from where it started. Each child was measured twice, at baseline and at month 15, and the outcome is the difference between the two. A one-sample t test on those differences is the same thing as a paired t test on the before and after scores.
+
+$$t = \frac{\bar{x} - 0}{SE}$$
+
+*where* $\bar{x}$ is the group's mean change and $SE$ is its standard error from the method above.
+
+**Hypotheses, for each group.** H~0~: the mean change in HFMSE is zero (μ~change~ = 0). H~a~: the mean change is not zero. Significance level α = 0.05, two-sided.
+
+```{r cherish-one-sample}
+one_sample <- cherish[, c("group", "n", "mean", "se")]
+one_sample$t  <- one_sample$mean / one_sample$se          # (mean - 0) / SE
+one_sample$df <- one_sample$n - 1
+one_sample$p  <- 2 * pt(-abs(one_sample$t), one_sample$df)
+
+shown <- one_sample
+shown$p <- ifelse(shown$p < 0.001, "< 0.001", sprintf("%.2f", shown$p))
+knitr::kable(shown, digits = 2, row.names = FALSE,
+             col.names = c("Group", "n", "Mean change", "SE", "t", "df", "p"))
+```
+
+```{r cherish-one-sample-values, include=FALSE}
+os_n <- one_sample[one_sample$group == "Nusinersen", ]
+os_s <- one_sample[one_sample$group == "Sham procedure", ]
+```
+
+> **Result.** Nusinersen: gained **`r sprintf("%.1f", os_n$mean)` points** on average, t = `r sprintf("%.1f", os_n$t)`, `r os_n$df` degrees of freedom, p < 0.001. We reject H~0~.  
+> Sham: lost **`r sprintf("%.1f", abs(os_s$mean))` point** on average, t = `r sprintf("%.1f", os_s$t)`, `r os_s$df` degrees of freedom, p = `r sprintf("%.2f", os_s$p)`. We fail to reject H~0~.
+
+The first picture on this page shows the same thing: the sham interval crosses the "no change" line and the nusinersen interval does not.
+
+**Reading it carefully.** Failing to reject H~0~ does not show that the sham group stayed the same. It shows that a mean change of zero is compatible with these data. And a gain in the treated group, by itself, would not prove the drug worked, because children also grow and practice the tasks. That is why Example 1, the comparison against sham, is the test that carries the claim.
+
+## Requirements and limits
+
+These apply to both examples.
+
+
+- **Independent groups.** Children were randomly assigned, so the two groups are independent. That requirement is met by design.
+- **Normality.** The t test needs the sampling distribution of each mean to be roughly normal. With 42 and 84 children, the central limit theorem makes that reasonable, but without each child's score I cannot check a histogram or Q-Q plot.
+- **Rebuilt, not raw.** The posted means are least-squares means from an analysis of covariance, adjusted for each child's age and baseline score, and the trial filled in missing visits by multiple imputation. My rebuilt standard deviations are therefore approximations. The matching confidence interval says the approximation is good here.
+- **One outcome at one time point.** These tests cover the primary end point at month 15 and nothing else.
+- **Not my data.** I am re-analyzing published summary results. The trial's own analysis is the authoritative one.
+
+## Sources
+
+* ClinicalTrials.gov, study NCT02292537 (CHERISH). [Posted results](https://clinicaltrials.gov/study/NCT02292537?tab=results)
+* Mercuri E, et al. Nusinersen versus sham control in later-onset spinal muscular atrophy. *New England Journal of Medicine*, 2018;378:625-635. [doi:10.1056/NEJMoa1710504](https://doi.org/10.1056/NEJMoa1710504)
+
+This page re-analyzes published results to show how a t test works. It is not medical advice.
