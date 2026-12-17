@@ -1,5 +1,8 @@
 ---
 title: "Analysis Plan"
+output:
+  html_document:
+    mathjax: null
 ---
 
 > **Written December 17, 2026, before entry 0013.** This page sets, before the data come in, which questions about my handwriting data count and exactly how each one will be tested. The date in the [page history on GitHub](https://github.com/ICCesar/Statistics-Notebook/commits/master/AnalysisPlan.Rmd) shows when it was written. If the plan ever changes, the change gets a date and a reason here, and the old version stays in that history.
