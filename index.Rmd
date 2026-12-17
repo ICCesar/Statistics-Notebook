@@ -26,6 +26,11 @@ That question is why this notebook exists. I have a curious mind, so I gravitate
 <span class="page-card-text">Did nusinersen improve motor function? Two t tests rebuilt from the published results of the CHERISH trial.</span>
 </a>
 
+<a class="page-card" href="ChiSquaredTests.html">
+<span class="page-card-title">Chi-squared Tests</span>
+<span class="page-card-text">Did nusinersen help infants reach motor milestones? Two chi-squared tests on the results of the ENDEAR trial.</span>
+</a>
+
 ## What's coming
 
 I'm adding one page at a time, each built around SMA.
@@ -36,7 +41,6 @@ I'm adding one page at a time, each built around SMA.
 * ANOVA (planned)
 * Linear regression (planned)
 * Logistic regression (planned)
-* Chi-squared tests (planned)
 * Permutation tests (planned)
 
 ----
