@@ -1,0 +1,283 @@
+---
+title: "ANOVA"
+output:
+  html_document:
+    code_folding: hide
+    mathjax: null
+    pandoc_args: ["--mathml"]
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, dpi = 150,
+                      dev.args = list(bg = "transparent"))   # pictures sit on the page color
+library(ggplot2)
+
+# Every picture is drawn twice, once for light mode and once for dark mode.
+# The page shows whichever one matches the reader's device.
+# Each color always means the same thing on this page.
+# bg is the color of the page behind the picture.
+palettes <- list(
+  light = list(bg = "#ffffff", ink = "#191919", ink_soft = "#666666",
+               quiet = "#d9d9d9", faint = "#f0f0f0",
+               col_no = "#257de0", col_carry = "#f47230", col_sma = "#00b894"),
+  dark  = list(bg = "#241e1c", ink = "#f3ede8", ink_soft = "#a89a93",
+               quiet = "#6b5d57", faint = "#3a302c",
+               col_no = "#338ced", col_carry = "#e76624", col_sma = "#00a888")
+)
+# orange = the average and the rejection region, blue = the observed result, gray = single sessions
+on_fill <- "#191919"       # text that sits on a colored shape, same in both modes
+
+set_mode <- function(mode) {
+  list2env(palettes[[mode]], envir = globalenv())
+  theme_picture <<- theme_void(base_size = 13) +
+    theme(plot.title = element_text(face = "bold", colour = ink, size = 15,
+                                    margin = margin(b = 4)),
+          plot.subtitle = element_text(colour = ink_soft, size = 11,
+                                       margin = margin(b = 10)),
+          plot.caption = element_text(colour = ink_soft, size = 8.5, hjust = 0,
+                                      margin = margin(t = 10)),
+          plot.title.position = "plot", plot.caption.position = "plot",
+          plot.background = element_rect(fill = NA, colour = NA),
+          plot.margin = margin(12, 12, 12, 12))
+}
+set_mode("light")
+
+light_and_dark <- function(draw) {
+  for (mode in c("light", "dark")) { set_mode(mode); print(draw()) }
+  set_mode("light")
+}
+
+# Tag the first picture of a chunk "fig-light" and the second "fig-dark".
+knitr::knit_hooks$set(plot = function(x, options) {
+  cls <- if (options$fig.cur == 2) "fig-dark" else "fig-light"
+  sprintf('<img src="%s" alt="%s" class="%s" width="%d" />',
+          x, options$fig.alt, cls, round(options$fig.width * 96))
+})
+```
+
+<style>
+img.fig-light, img.fig-dark { display: block; margin: 1.2em auto; max-width: 100%; height: auto; border-radius: 6px; }
+img.fig-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  img.fig-light { display: none; }
+  img.fig-dark { display: block; }
+}
+</style>
+
+Analysis of variance (ANOVA) compares the averages of three or more groups at once. It asks whether the averages differ by more than the leftover scatter in the data would explain.
+
+```{r how-many, include=FALSE}
+n_now  <- 12    # update together with the data below
+n_goal <- 30
+```
+
+> **Preliminary: `r n_now` sessions.** This is an active project. The numbers on this page update as I add writing entries, and the planned analysis uses `r n_goal`. Treat everything here as an early look.
+
+## Example 1: Does my pen pressure change across a writing session?
+
+**The question.** The [Wilcoxon page](WilcoxonTests.html) compared only the first and last quarter of each session. This page uses all four quarters of the same sessions, so it also shows *when* the pressure changes.
+
+**The data.** I write by hand on an iPad and Nebo records how hard the pen is pressed in every stroke. I split each session behind my [Writing posts](https://iccesar.com/writing/) into four quarters with an equal number of strokes and averaged the pressure in each one. Pressure is in the app's own units. The data are about one person, me.
+
+```{r quarter-data}
+# Session summaries from my own writing entries: mean pen pressure (app units)
+# in each quarter of the pen strokes in a session.
+sessions <- data.frame(
+  entry = sprintf("%04d", 1:12),
+  date  = as.Date(c("2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28",
+                    "2026-12-01", "2026-12-03", "2026-12-05", "2026-12-08", "2026-12-10",
+                    "2026-12-12", "2026-12-15")),
+  Q1 = c(21.520, 16.894, 13.781, 16.520, 14.352, 16.074,
+         19.511, 21.611, 19.745, 20.312, 23.064, 23.128),
+  Q2 = c(20.385, 14.730, 14.011, 17.489, 17.672, 15.671,
+         20.370, 21.343, 20.463, 18.958, 21.916, 19.077),
+  Q3 = c(19.205, 17.583, 14.840, 17.267, 21.095, 15.038,
+         17.698, 18.751, 18.987, 17.213, 20.228, 18.408),
+  Q4 = c(18.485, 13.814, 14.270, 16.089, 13.841, 11.030,
+         18.511, 16.288, 17.204, 16.470, 20.138, 22.357)
+)
+n <- nrow(sessions)
+stopifnot(n == n_now)
+knitr::kable(transform(sessions, date = format(date, "%b %d, %Y")), digits = 1,
+             col.names = c("Entry", "Date", "Quarter 1", "Quarter 2", "Quarter 3", "Quarter 4"))
+```
+
+```{r quarter-lines, fig.width=8.6, fig.height=4.8, fig.alt="Mean pen pressure in each quarter of a session. Thin gray lines are single sessions and sit at different heights. The thick orange line is the average of all sessions. It falls slightly from quarter 1 to quarter 3 and more steeply to quarter 4."}
+cells <- as.matrix(sessions[, c("Q1", "Q2", "Q3", "Q4")])
+long  <- data.frame(entry    = factor(rep(sessions$entry, times = 4)),
+                    quarter  = factor(rep(1:4, each = n)),
+                    pressure = as.vector(cells))
+avg <- data.frame(quarter = factor(1:4), pressure = colMeans(cells))
+
+light_and_dark(function() {
+  ggplot(long, aes(quarter, pressure)) +
+    geom_line(aes(group = entry), colour = quiet, linewidth = 0.8) +
+    geom_line(data = avg, aes(group = 1), colour = col_carry, linewidth = 1.8) +
+    geom_point(data = avg, colour = col_carry, size = 4) +
+    geom_label(data = avg, aes(label = sprintf("%.1f", pressure)), vjust = -0.5,
+               colour = ink, fill = bg, label.size = 0, fontface = "bold", size = 4.2) +
+    scale_x_discrete(labels = paste("Quarter", 1:4), expand = expansion(add = 0.35)) +
+    labs(title = "Pen pressure through a writing session",
+         subtitle = "Thin gray lines are single sessions. The orange line is their average.",
+         y = "Mean pen pressure (app units)",
+         caption = paste0("Data: my own writing entries, ", min(sessions$entry), " to ",
+                          max(sessions$entry), ".")) +
+    theme_picture +
+    theme(axis.text.x = element_text(colour = ink, size = 11, face = "bold", margin = margin(t = 6)),
+          axis.text.y = element_text(colour = ink_soft, size = 10, margin = margin(r = 6)),
+          axis.title.y = element_text(colour = ink_soft, size = 10, angle = 90, margin = margin(r = 8)),
+          panel.grid.major.y = element_line(colour = faint))
+})
+```
+
+### Why each session is a block
+
+The gray lines sit at very different heights. Some days I press harder from start to finish. If I ignored that, the differences between days would be counted as random scatter and would hide the change within a session.
+
+So the session goes into the model as a **block**. Each quarter is compared with the other quarters of the *same* session, and the differences between days are set aside.
+
+It would also be a mistake to put every single pen stroke into the ANOVA. Each session has more than 900 strokes, but strokes from one session are alike, so they are not separate pieces of evidence. Treating them that way is called pseudoreplication, and it makes p-values far too small. Here each session gives one average per quarter.
+
+**The model.**
+
+$$Y_{ij} = \mu + \alpha_i + \beta_j + \epsilon_{ij}$$
+
+*where* $Y_{ij}$ is the mean pressure in quarter $i$ of session $j$, $\mu$ is the overall mean, $\alpha_i$ is the effect of the quarter, $\beta_j$ is the effect of the session (the block), and $\epsilon_{ij}$ is the leftover error.
+
+**Hypotheses.** H~0~: mean pen pressure is the same in all four quarters. H~a~: at least one quarter has a different mean. Significance level α = 0.05.
+
+**The idea.** Compare how much the quarter averages vary with how much scatter is left over:
+
+$$F = \frac{MS_{\text{quarter}}}{MS_{\text{error}}}$$
+
+*where* $MS_{\text{quarter}}$ is the variation between the quarter averages and $MS_{\text{error}}$ is the variation left after taking out the quarters and the sessions. Each is a sum of squares divided by its degrees of freedom. If H~0~ were true, $F$ would be near 1.
+
+```{r quarter-anova}
+fit <- aov(pressure ~ entry + quarter, data = long)
+tab <- summary(fit)[[1]]
+```
+
+```{r quarter-values, include=FALSE}
+fmt_p  <- function(p) if (p < 0.001) "< 0.001" else paste("=", sprintf("%.3f", p))
+F_obs  <- tab[2, "F value"]; p_obs <- tab[2, "Pr(>F)"]
+df1    <- tab[2, "Df"];      df2   <- tab[3, "Df"]
+ss     <- tab[, "Sum Sq"]
+eta    <- ss[2] / (ss[2] + ss[3])             # partial eta squared
+mlm    <- lm(cells ~ 1)
+gg     <- anova(mlm, X = ~1, test = "Spherical")
+p_gg   <- gg[1, "G-G Pr"]
+fried  <- friedman.test(cells)
+shap   <- shapiro.test(resid(fit))
+pairs  <- TukeyHSD(fit, "quarter")$quarter
+stopifnot(abs(gg[1, "F"] - F_obs) < 1e-6)
+```
+
+```{r quarter-table, echo=FALSE}
+options(knitr.kable.NA = "")
+show <- data.frame(Source = c("Session (block)", "Quarter", "Error"),
+                   Df = tab[, "Df"], SS = tab[, "Sum Sq"], MS = tab[, "Mean Sq"],
+                   F = c(NA, F_obs, NA), p = c("", sub("= ", "", fmt_p(p_obs)), ""))
+knitr::kable(show, digits = c(0, 0, 1, 2, 2, 0), row.names = FALSE, align = "lrrrrr",
+             col.names = c("Source", "Degrees of freedom", "Sum of squares", "Mean square", "F", "p"))
+```
+
+With the numbers in:
+
+$$F = \frac{`r sprintf("%.2f", tab[2, "Mean Sq"])`}{`r sprintf("%.2f", tab[3, "Mean Sq"])`} = `r sprintf("%.2f", F_obs)`$$
+
+```{r quarter-dist, fig.width=8.6, fig.height=4.2, fig.alt="The F distribution with 3 and 33 degrees of freedom. It rises quickly, peaks below 1 and has a long right tail. The rejection region beyond about 2.9 is shaded. The observed F is marked to the right of where it begins."}
+crit    <- qf(0.95, df1, df2)
+curve_x <- data.frame(x = seq(0, 7, length.out = 600))
+curve_x$y <- df(curve_x$x, df1, df2)
+
+light_and_dark(function() {
+  ggplot(curve_x, aes(x, y)) +
+    geom_area(fill = faint) +
+    geom_area(data = subset(curve_x, x >= crit), fill = col_carry) +
+    geom_line(colour = ink_soft, linewidth = 0.6) +
+    annotate("segment", x = F_obs, xend = F_obs, y = 0, yend = 0.3, colour = col_no, linewidth = 1) +
+    annotate("point", x = F_obs, y = 0.3, colour = col_no, size = 4) +
+    annotate("text", x = F_obs, y = 0.37, colour = ink, fontface = "bold", size = 4.2,
+             label = sprintf("observed F = %.2f", F_obs)) +
+    annotate("text", x = crit, y = 0.16, hjust = 0, colour = ink_soft, size = 3.4, lineheight = 1,
+             label = sprintf("rejection region\nbegins at %.2f", crit)) +
+    scale_x_continuous(breaks = 0:7) +
+    labs(title = "Where the result falls if pressure were the same in every quarter",
+         subtitle = sprintf("The F distribution with %d and %d degrees of freedom. The shaded tail holds 5%% of the area.",
+                            as.integer(df1), as.integer(df2)),
+         x = "F") +
+    theme_picture +
+    theme(axis.text.x = element_text(colour = ink_soft, size = 10, margin = margin(t = 6)),
+          axis.title.x = element_text(colour = ink_soft, size = 10, margin = margin(t = 6)))
+})
+```
+
+**Reading the picture.** An F statistic is a ratio of two variances, so it cannot be negative, and only large values count against H~0~. That is why the shaded region is on the right side only. If nothing changed from quarter to quarter, 95% of results would land below `r sprintf("%.2f", crit)`.
+
+> **Result.** F(`r df1`, `r df2`) = `r sprintf("%.2f", F_obs)`, p `r fmt_p(p_obs)`. We `r if (p_obs < 0.05) "reject" else "fail to reject"` H~0~.  
+> Mean pen pressure went **`r paste(sprintf("%.1f", avg$pressure), collapse = ", ")`** from the first quarter to the last.  
+> Once the differences between sessions are set aside, the quarter accounts for about **`r sprintf("%.0f", 100 * eta)`%** of the remaining variation (partial η^2^ = `r sprintf("%.2f", eta)`).
+
+### Which quarters differ?
+
+The F test says that at least one quarter is different, but not which one. Tukey's method compares every pair and adjusts the p-values for making six comparisons.
+
+```{r quarter-pairs}
+pair_tab <- data.frame(Pair = sub("(.)-(.)", "Quarter \\1 minus quarter \\2", rownames(pairs)),
+                       pairs, row.names = NULL)
+pair_tab$p.adj <- sapply(pair_tab$p.adj, function(p) sub("= ", "", fmt_p(p)))
+knitr::kable(pair_tab, digits = 1, align = "lrrrr",
+             col.names = c("Pair", "Difference", "95% CI low", "95% CI high", "Adjusted p"))
+```
+
+```{r pair-check, include=FALSE}
+# The sentence below is written for this pattern. Stop if new data change it.
+stopifnot(identical(unname(which(pairs[, "p adj"] < 0.05)), c(3L, 5L)))
+```
+
+The last quarter is lower than the first and lower than the second. None of the other pairs can be told apart, including the third and the last. The averages suggest that most of the drop comes late in the session, but I need more entries to say where it starts.
+
+## Requirements and limits
+
+```{r checks, fig.width=8.6, fig.height=4.2, fig.alt="Two diagnostic plots. Left, a normal Q-Q plot of the residuals: most points follow the line, with a few larger ones at both ends. Right, residuals against fitted values: the points scatter around zero without a clear funnel shape."}
+res <- resid(fit)
+qq  <- qqnorm(res, plot.it = FALSE)
+slope <- diff(quantile(res, c(0.25, 0.75))) / diff(qnorm(c(0.25, 0.75)))
+inter <- quantile(res, 0.25) - slope * qnorm(0.25)
+panels <- c("Normal Q-Q plot", "Residuals and fitted values")
+chk  <- rbind(data.frame(x = qq$x, y = qq$y, panel = panels[1]),
+              data.frame(x = fitted(fit), y = res, panel = panels[2]))
+refs <- data.frame(panel = panels, a = c(inter, 0), b = c(slope, 0))
+
+light_and_dark(function() {
+  ggplot(chk, aes(x, y)) +
+    geom_abline(data = refs, aes(intercept = a, slope = b), colour = ink_soft, linetype = "dashed") +
+    geom_point(colour = col_no, size = 2.4, alpha = 0.8) +
+    facet_wrap(~ panel, scales = "free_x") +
+    labs(title = "Checking the residuals",
+         subtitle = "Left: points near the line suggest normal residuals. Right: an even band suggests constant variance.",
+         y = "Residual") +
+    theme_picture +
+    theme(axis.text = element_text(colour = ink_soft, size = 10),
+          axis.title.y = element_text(colour = ink_soft, size = 10, angle = 90, margin = margin(r = 8)),
+          strip.text = element_text(colour = ink, size = 11.5, face = "bold", margin = margin(b = 8)),
+          panel.spacing = unit(2, "lines"))
+})
+```
+
+- **Normal residuals.** Most points follow the line, and a Shapiro-Wilk test finds no clear problem (p = `r sprintf("%.2f", shap$p.value)`). A few points at the ends stand out. They come from entries 0005 and 0012, where pressure did not fall steadily.
+- **Constant variance.** The right-hand plot shows no clear funnel shape.
+- **Sphericity.** The four quarters of a session come in a fixed order, and neighboring quarters may be more alike than distant ones. The usual fix, the Greenhouse-Geisser correction, raises the p-value from `r sprintf("%.3f", p_obs)` to `r sprintf("%.3f", p_gg)`. The conclusion at α = 0.05 is the same, but the evidence is weaker.
+- **A check without normality.** The Friedman test does the same comparison with ranks, and it agrees (p `r fmt_p(fried$p.value)`).
+- **One person.** This is a study of one person. It says something about my sessions, and nothing about other people with SMA.
+- **Pressure is not strength.** Pressing less is consistent with fatigue, but the angle of the pen, my arm position, and how I feel about the topic also change it.
+- **Practice.** I am still getting used to writing like this, so the pattern could change as I practice.
+- **Not new evidence.** These are the same sessions as on the Wilcoxon page, so the two results are two views of one set of data and do not confirm each other.
+- **More than one test.** I tried about 15 tests on these data. A strict correction for that would lower the cutoff from 0.05 to 0.0033, and this result `r if (p_obs < 0.05 / 15) "is below it" else "does **not** pass it"`. That is one more reason to call it preliminary.
+- **Looking early.** The analysis at `r n_goal` entries is the one that counts.
+
+## Sources
+
+* My handwritten entries and their session data: [iccesar.com/writing](https://iccesar.com/writing/)
+
+This page describes my own writing data to show how an ANOVA works. It is not medical advice.

@@ -36,13 +36,17 @@ That question is why this notebook exists. I have a curious mind, so I gravitate
 <span class="page-card-text">Does my pen pressure fade during a writing session? A signed-rank test on my own handwriting data (preliminary, 12 sessions).</span>
 </a>
 
+<a class="page-card" href="ANOVA.html">
+<span class="page-card-title">ANOVA</span>
+<span class="page-card-text">Does my pen pressure change across a writing session? A blocked ANOVA on my own handwriting data (preliminary, 12 sessions).</span>
+</a>
+
 ## What's coming
 
 I'm adding one page at a time, each built around SMA.
 
 * Describing data (planned)
 * Kruskal-Wallis (planned)
-* ANOVA (planned)
 * Linear regression (planned)
 * Logistic regression (planned)
 * Permutation tests (planned)
