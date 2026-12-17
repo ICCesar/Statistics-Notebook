@@ -73,7 +73,7 @@ fmt_p  <- function(p) if (p < 0.001) "< 0.001" else paste("=", sprintf("%.3f", p
 strict <- 0.05 / 15    # strict (Bonferroni) cutoff for about 15 tests
 ```
 
-> **Preliminary: `r n_now` sessions.** This is an active project. The numbers on this page update as I add writing entries, and the planned analysis uses `r n_goal`. Treat everything here as an early look.
+> **Preliminary: `r n_now` sessions.** This is an active project. The numbers on this page update as I add writing entries. This page is exploratory: it is not one of the three questions in my [analysis plan](AnalysisPlan.html).
 
 ## Example 1: Did I rest less in my later sessions?
 
@@ -159,7 +159,7 @@ This is the smallest p-value this test can give with `r n` sessions, because eve
 - **Not new evidence.** These are the same numbers as on the [linear regression page](LinearRegression.html), so the two results do not confirm each other.
 - **One person.** This is a study of one person. It says something about my sessions, and nothing about other people with SMA.
 - **More than one test.** I tried about 15 tests on these data. A strict correction for that would lower the cutoff from 0.05 to 0.0033, and this result `r if (p_obs < strict) "is still below it" else "is not below it"`.
-- **Looking early.** The analysis at `r n_goal` entries is the one that counts.
+- **Looking early.** Only the questions in my [analysis plan](AnalysisPlan.html), written before entry 0013, count.
 
 ## Sources
 

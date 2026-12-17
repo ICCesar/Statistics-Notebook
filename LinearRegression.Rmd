@@ -73,7 +73,7 @@ fmt_p  <- function(p) if (p < 0.001) "< 0.001" else paste("=", sprintf("%.3f", p
 strict <- 0.05 / 15    # strict (Bonferroni) cutoff for about 15 tests
 ```
 
-> **Preliminary: `r n_now` sessions.** This is an active project. The numbers on this page update as I add writing entries, and the planned analysis uses `r n_goal`. Treat everything here as an early look.
+> **Preliminary: `r n_now` sessions.** This is an active project. The numbers on this page update as I add writing entries. This page is exploratory. My [analysis plan](AnalysisPlan.html) asks this question as Q1, comparing this straight line with a curve that levels off.
 
 ## Example 1: Am I resting less as I get used to writing?
 
@@ -179,7 +179,7 @@ light_and_dark(function() {
 - **Not proof of practice.** Getting used to writing is one explanation. Other things also changed between sessions, such as the topic, the time of day, and how I was sitting. This line cannot tell them apart.
 - **One person.** This is a study of one person. It says something about my sessions, and nothing about other people with SMA.
 - **More than one test.** I tried about 15 tests on these data. A strict correction for that would lower the cutoff from 0.05 to 0.0033, and this result `r if (p_obs < strict) "is below it" else "just misses it"` (p = `r sprintf("%.4f", p_obs)`).
-- **Looking early.** The analysis at `r n_goal` entries is the one that counts.
+- **Looking early.** Only the questions in my [analysis plan](AnalysisPlan.html), written before entry 0013, count.
 
 ## Sources
 
