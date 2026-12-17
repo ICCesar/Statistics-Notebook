@@ -1,0 +1,168 @@
+---
+title: "Permutation Tests"
+output:
+  html_document:
+    code_folding: hide
+    mathjax: null
+    pandoc_args: ["--mathml"]
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, dpi = 150,
+                      dev.args = list(bg = "transparent"))   # pictures sit on the page color
+library(ggplot2)
+
+# Every picture is drawn twice, once for light mode and once for dark mode.
+# The page shows whichever one matches the reader's device.
+# Each color always means the same thing on this page.
+# bg is the color of the page behind the picture.
+palettes <- list(
+  light = list(bg = "#ffffff", ink = "#191919", ink_soft = "#666666",
+               quiet = "#d9d9d9", faint = "#f0f0f0",
+               col_no = "#257de0", col_carry = "#f47230", col_sma = "#00b894"),
+  dark  = list(bg = "#241e1c", ink = "#f3ede8", ink_soft = "#a89a93",
+               quiet = "#6b5d57", faint = "#3a302c",
+               col_no = "#338ced", col_carry = "#e76624", col_sma = "#00a888")
+)
+# orange = splits at least as extreme as mine, blue = the observed result
+on_fill <- "#191919"       # text that sits on a colored shape, same in both modes
+
+set_mode <- function(mode) {
+  list2env(palettes[[mode]], envir = globalenv())
+  theme_picture <<- theme_void(base_size = 13) +
+    theme(plot.title = element_text(face = "bold", colour = ink, size = 15,
+                                    margin = margin(b = 4)),
+          plot.subtitle = element_text(colour = ink_soft, size = 11,
+                                       margin = margin(b = 10)),
+          plot.caption = element_text(colour = ink_soft, size = 8.5, hjust = 0,
+                                      margin = margin(t = 10)),
+          plot.title.position = "plot", plot.caption.position = "plot",
+          plot.background = element_rect(fill = NA, colour = NA),
+          plot.margin = margin(12, 12, 12, 12))
+}
+set_mode("light")
+
+light_and_dark <- function(draw) {
+  for (mode in c("light", "dark")) { set_mode(mode); print(draw()) }
+  set_mode("light")
+}
+
+# Tag the first picture of a chunk "fig-light" and the second "fig-dark".
+knitr::knit_hooks$set(plot = function(x, options) {
+  cls <- if (options$fig.cur == 2) "fig-dark" else "fig-light"
+  sprintf('<img src="%s" alt="%s" class="%s" width="%d" />',
+          x, options$fig.alt, cls, round(options$fig.width * 96))
+})
+```
+
+<style>
+img.fig-light, img.fig-dark { display: block; margin: 1.2em auto; max-width: 100%; height: auto; border-radius: 6px; }
+img.fig-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  img.fig-light { display: none; }
+  img.fig-dark { display: block; }
+}
+</style>
+
+A permutation test builds its own distribution from the data. It shuffles the group labels and asks how often a shuffle gives a difference as large as the real one.
+
+```{r how-many, include=FALSE}
+n_now  <- 12    # update together with the data below
+n_goal <- 30
+fmt_p  <- function(p) if (p < 0.001) "< 0.001" else paste("=", sprintf("%.3f", p))
+strict <- 0.05 / 15    # strict (Bonferroni) cutoff for about 15 tests
+```
+
+> **Preliminary: `r n_now` sessions.** This is an active project. The numbers on this page update as I add writing entries, and the planned analysis uses `r n_goal`. Treat everything here as an early look.
+
+## Example 1: Did I rest less in my later sessions?
+
+**The question.** Is the average rest share lower in my last six sessions than in my first six?
+
+**The data.** I write by hand on an iPad and Nebo records when each pen stroke starts and ends. A rest break is a pause of 20 seconds or more, and the **rest share** is the percent of the session spent in rest breaks. These are the sessions behind my [Writing posts](https://iccesar.com/writing/), split into two halves. The data are about one person, me.
+
+```{r rest-data}
+# Rest share (percent of the session spent in pauses of 20 s or more).
+rest <- data.frame(
+  entry = sprintf("%04d", 1:12),
+  share = c(58.4, 55.4, 57.6, 44.9, 43.0, 57.4, 30.0, 33.0, 42.4, 21.1, 29.3, 39.5)
+)
+n <- nrow(rest); half <- n / 2
+stopifnot(n == n_now, n %% 2 == 0)
+rest$group <- rep(c("First half", "Last half"), each = half)
+first <- rest$share[rest$group == "First half"]
+last  <- rest$share[rest$group == "Last half"]
+knitr::kable(data.frame(rest$entry[1:half], first, rest$entry[(half + 1):n], last), digits = 1, align = "lrlr",
+             col.names = c("First half", "Rest share (%)", "Last half", "Rest share (%)"))
+```
+
+**Hypotheses.** H~0~: the order of the sessions does not matter, so any split into two halves is equally likely. H~a~: the two halves differ in average rest share. Significance level α = 0.05.
+
+**The test statistic** is the difference between the two averages:
+
+$$D = \bar{x}_{\text{first}} - \bar{x}_{\text{last}} = `r sprintf("%.2f", mean(first))` - `r sprintf("%.2f", mean(last))` = `r sprintf("%.2f", mean(first) - mean(last))`$$
+
+*where* $\bar{x}$ is the average rest share of a half, in percent.
+
+**The shuffle.** There are this many ways to choose `r half` sessions out of `r n`:
+
+$$\binom{`r n`}{`r half`} = \frac{`r n`!}{`r half`! \times `r half`!} = `r choose(n, half)`$$
+
+That is few enough to try every one of them. With more sessions, I would use a large random sample of the splits.
+
+```{r all-splits}
+splits <- combn(n, half)
+diffs  <- apply(splits, 2, function(i) mean(rest$share[i]) - mean(rest$share[-i]))
+D      <- mean(first) - mean(last)
+extreme <- abs(diffs) >= abs(D) - 1e-9     # at least as far from 0 as the real split
+p_obs  <- mean(extreme)
+c(splits = length(diffs), as_extreme = sum(extreme), p = round(p_obs, 4))
+```
+
+```{r split-check, include=FALSE}
+stopifnot(p_obs < 0.05, sum(extreme) == 2, min(first) > max(last))   # the text is written for this pattern
+```
+
+```{r split-picture, fig.width=8.6, fig.height=4.6, fig.alt="Histogram of the difference in average rest share for all 924 ways to split the sessions into two halves. It is centered at 0 and shaped like a bell. The real split, about 20 percentage points, sits at the far right end, with one mirror-image split at the far left."}
+d <- data.frame(diffs, extreme)
+light_and_dark(function() {
+  ggplot(d, aes(diffs, fill = extreme)) +
+    geom_histogram(binwidth = 1.5, boundary = 0, colour = bg, linewidth = 0.3) +
+    scale_fill_manual(values = c(`FALSE` = quiet, `TRUE` = col_carry), guide = "none") +
+    annotate("segment", x = D, xend = D, y = 0, yend = 30, colour = col_no, linewidth = 1) +
+    annotate("point", x = D, y = 30, colour = col_no, size = 4) +
+    annotate("text", x = D, y = 38, hjust = 0.8, colour = ink, fontface = "bold", size = 4.2,
+             label = sprintf("my sessions: %.1f", D)) +
+    labs(title = "Every possible way to split my sessions in half",
+         subtitle = sprintf("%d splits. Orange: at least as extreme as the real one.", length(diffs)),
+         x = "Difference in average rest share (percentage points)", y = "Number of splits") +
+    theme_picture +
+    theme(axis.text = element_text(colour = ink_soft, size = 10),
+          axis.title.x = element_text(colour = ink_soft, size = 10, margin = margin(t = 8)),
+          axis.title.y = element_text(colour = ink_soft, size = 10, angle = 90, margin = margin(r = 8)),
+          panel.grid.major.y = element_line(colour = faint))
+})
+```
+
+**Reading the picture.** If the order did not matter, the real split would be just one of these `r length(diffs)`, and it could land anywhere. It landed at the very end. Both ends count, because H~a~ allows a difference in either direction.
+
+> **Result.** Only `r sum(extreme)` of the `r length(diffs)` splits are as extreme as the real one, so p = `r sum(extreme)`/`r length(diffs)` = `r sprintf("%.3f", p_obs)`. We reject H~0~.  
+> The average rest share was **`r sprintf("%.0f", mean(first))`%** in the first `r half` sessions and **`r sprintf("%.0f", mean(last))`%** in the last `r half`.
+
+This is the smallest p-value this test can give with `r n` sessions, because every session in the first half had a higher rest share than every session in the last half.
+
+## Requirements and limits
+
+- **No bell curve needed.** The test does not assume that the data are normal. It only needs the sessions to be interchangeable if H~0~ is true.
+- **Not a treatment effect.** Nothing was assigned at random here. The two halves differ in time, so practice is one explanation, and anything else that changed along the way is another.
+- **A simple cut.** I split the sessions in the middle after I had already seen that my rest share was falling. A planned split would be stronger evidence.
+- **Not new evidence.** These are the same numbers as on the [linear regression page](LinearRegression.html), so the two results do not confirm each other.
+- **One person.** This is a study of one person. It says something about my sessions, and nothing about other people with SMA.
+- **More than one test.** I tried about 15 tests on these data. A strict correction for that would lower the cutoff from 0.05 to 0.0033, and this result `r if (p_obs < strict) "is still below it" else "is not below it"`.
+- **Looking early.** The analysis at `r n_goal` entries is the one that counts.
+
+## Sources
+
+* My handwritten entries and their session data: [iccesar.com/writing](https://iccesar.com/writing/)
+
+This page describes my own writing data to show how a permutation test works. It is not medical advice.

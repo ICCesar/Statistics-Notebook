@@ -1,0 +1,186 @@
+---
+title: "Logistic Regression"
+output:
+  html_document:
+    code_folding: hide
+    mathjax: null
+    pandoc_args: ["--mathml"]
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, dpi = 150,
+                      dev.args = list(bg = "transparent"))   # pictures sit on the page color
+library(ggplot2)
+
+# Every picture is drawn twice, once for light mode and once for dark mode.
+# The page shows whichever one matches the reader's device.
+# Each color always means the same thing on this page.
+# bg is the color of the page behind the picture.
+palettes <- list(
+  light = list(bg = "#ffffff", ink = "#191919", ink_soft = "#666666",
+               quiet = "#d9d9d9", faint = "#f0f0f0",
+               col_no = "#257de0", col_carry = "#f47230", col_sma = "#00b894"),
+  dark  = list(bg = "#241e1c", ink = "#f3ede8", ink_soft = "#a89a93",
+               quiet = "#6b5d57", faint = "#3a302c",
+               col_no = "#338ced", col_carry = "#e76624", col_sma = "#00a888")
+)
+# orange = the average, gray = single sessions
+on_fill <- "#191919"       # text that sits on a colored shape, same in both modes
+
+set_mode <- function(mode) {
+  list2env(palettes[[mode]], envir = globalenv())
+  theme_picture <<- theme_void(base_size = 13) +
+    theme(plot.title = element_text(face = "bold", colour = ink, size = 15,
+                                    margin = margin(b = 4)),
+          plot.subtitle = element_text(colour = ink_soft, size = 11,
+                                       margin = margin(b = 10)),
+          plot.caption = element_text(colour = ink_soft, size = 8.5, hjust = 0,
+                                      margin = margin(t = 10)),
+          plot.title.position = "plot", plot.caption.position = "plot",
+          plot.background = element_rect(fill = NA, colour = NA),
+          plot.margin = margin(12, 12, 12, 12))
+}
+set_mode("light")
+
+light_and_dark <- function(draw) {
+  for (mode in c("light", "dark")) { set_mode(mode); print(draw()) }
+  set_mode("light")
+}
+
+# Tag the first picture of a chunk "fig-light" and the second "fig-dark".
+knitr::knit_hooks$set(plot = function(x, options) {
+  cls <- if (options$fig.cur == 2) "fig-dark" else "fig-light"
+  sprintf('<img src="%s" alt="%s" class="%s" width="%d" />',
+          x, options$fig.alt, cls, round(options$fig.width * 96))
+})
+```
+
+<style>
+img.fig-light, img.fig-dark { display: block; margin: 1.2em auto; max-width: 100%; height: auto; border-radius: 6px; }
+img.fig-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  img.fig-light { display: none; }
+  img.fig-dark { display: block; }
+}
+</style>
+
+Logistic regression is for outcomes with two possible answers, such as yes or no. It describes how the **odds** of a yes change from one situation to another.
+
+```{r how-many, include=FALSE}
+n_now  <- 12    # update together with the data below
+n_goal <- 30
+fmt_p  <- function(p) if (p < 0.001) "< 0.001" else paste("=", sprintf("%.3f", p))
+strict <- 0.05 / 15    # strict (Bonferroni) cutoff for about 15 tests
+```
+
+> **Preliminary: `r n_now` sessions.** This is an active project. The numbers on this page update as I add writing entries, and the planned analysis uses `r n_goal`. Treat everything here as an early look.
+
+## Example 1: Do I stop to rest more often on the right side of the page?
+
+**The question.** Every time I lift the pen there is a short pause before the next stroke. Most pauses are less than a second, but some turn into a rest break. Is that more likely on the right side of the page?
+
+**The data.** I write by hand on an iPad and Nebo records when each pen stroke starts and ends. A rest break is a pause of 20 seconds or more. For each session behind my [Writing posts](https://iccesar.com/writing/), I counted the pauses that began in the left, middle, and right third of the page, and how many of them became rest breaks. The data are about one person, me.
+
+```{r pause-data}
+# Pauses between pen strokes, and how many became rest breaks (20 s or more),
+# by the third of the page where the pause began.
+counts <- data.frame(
+  entry         = sprintf("%04d", 1:12),
+  pauses_left   = c(477, 388, 419, 480, 454, 325, 583, 554, 596, 719, 563, 499),
+  pauses_middle = c(443, 329, 381, 414, 442, 333, 567, 489, 553, 630, 484, 466),
+  pauses_right  = c(367, 305, 356, 393, 348, 309, 442, 469, 470, 557, 383, 405),
+  breaks_left   = c(4, 2, 4, 6, 5, 6, 6, 10, 6, 6, 9, 6),
+  breaks_middle = c(7, 3, 10, 2, 7, 2, 2, 4, 6, 3, 3, 9),
+  breaks_right  = c(7, 11, 12, 8, 10, 9, 8, 7, 7, 8, 2, 6)
+)
+n <- nrow(counts)
+stopifnot(n == n_now)
+thirds <- c("Left", "Middle", "Right")
+long <- data.frame(entry  = factor(rep(counts$entry, 3)),
+                   third  = factor(rep(thirds, each = n), levels = thirds),
+                   pauses = unlist(counts[2:4], use.names = FALSE),
+                   breaks = unlist(counts[5:7], use.names = FALSE))
+knitr::kable(counts, col.names = c("Entry", "Pauses, left", "Pauses, middle", "Pauses, right",
+                                   "Breaks, left", "Breaks, middle", "Breaks, right"))
+```
+
+```{r pause-picture, fig.width=8.6, fig.height=4.8, fig.alt="Percent of pauses that became a rest break, by third of the page. Thin gray lines are single sessions. The thick orange line is all sessions together: a little over 1 percent on the left and in the middle, and about 2 percent on the right."}
+long$pct <- 100 * long$breaks / long$pauses
+tot <- aggregate(cbind(pauses, breaks) ~ third, long, sum); tot$pct <- 100 * tot$breaks / tot$pauses
+light_and_dark(function() {
+  ggplot(long, aes(third, pct)) +
+    geom_line(aes(group = entry), colour = quiet, linewidth = 0.8) +
+    geom_line(data = tot, aes(group = 1), colour = col_carry, linewidth = 1.8) +
+    geom_point(data = tot, colour = col_carry, size = 4) +
+    geom_label(data = tot, aes(label = sprintf("%.1f%%", pct)), vjust = -0.5, colour = ink, fill = bg,
+               label.size = 0, fontface = "bold", size = 4.2) +
+    scale_x_discrete(expand = expansion(add = 0.35)) +
+    scale_y_continuous(labels = function(v) paste0(v, "%")) +
+    labs(title = "How often a pause becomes a rest break",
+         subtitle = "Thin gray lines are single sessions. The orange line is all sessions together.",
+         y = "Pauses that became rest breaks") +
+    theme_picture +
+    theme(axis.text.x = element_text(colour = ink, size = 12, face = "bold", margin = margin(t = 6)),
+          axis.text.y = element_text(colour = ink_soft, size = 10, margin = margin(r = 6)),
+          axis.title.y = element_text(colour = ink_soft, size = 10, angle = 90, margin = margin(r = 8)),
+          panel.grid.major.y = element_line(colour = faint))
+})
+```
+
+**The model.** The probability itself has to stay between 0 and 1, so the model works with the logarithm of the odds:
+
+$$\log\left(\frac{\pi}{1 - \pi}\right) = \beta_0 + \beta_1 X_{\text{middle}} + \beta_2 X_{\text{right}} + \text{session}$$
+
+*where* $\pi$ is the probability that a pause becomes a rest break, $X_{\text{middle}}$ is 1 for a pause in the middle third and 0 otherwise, $X_{\text{right}}$ is the same for the right third, and "session" lets every session have its own level. The left third is the starting point that the others are compared with.
+
+**Hypotheses.** H~0~: $\beta_2 = 0$, the odds are the same on the right as on the left. H~a~: $\beta_2 \neq 0$. Significance level α = 0.05.
+
+```{r pause-fit}
+fit <- glm(cbind(breaks, pauses - breaks) ~ third + entry, family = binomial, data = long)
+co  <- summary(fit)$coefficients[2:3, ]
+ci  <- exp(confint(fit)[2:3, ])
+or  <- exp(co[, 1])
+knitr::kable(data.frame(Comparison = c("Middle and left", "Right and left"), co[, 1:3], OR = or, ci,
+                        p = sub("= ", "", sapply(co[, 4], fmt_p)), row.names = NULL),
+             digits = 2, align = "lrrrrrrr",
+             col.names = c("Comparison", "Estimate", "Std. error", "z", "Odds ratio", "95% CI low", "95% CI high", "p"))
+```
+
+```{r pause-values, include=FALSE}
+p_obs <- co[2, 4]
+quasi <- glm(cbind(breaks, pauses - breaks) ~ third + entry, family = quasibinomial, data = long)
+p_q   <- summary(quasi)$coefficients["thirdRight", 4]
+rate  <- 100 * long$breaks / long$pauses
+up    <- sum(rate[long$third == "Right"] > rate[long$third == "Left"])
+stopifnot(p_obs < 0.05, or[2] > 1, co[1, 4] > 0.05)
+```
+
+**From the estimate to the odds ratio.** Raising $e$ to the estimate turns it back into a ratio of odds:
+
+$$e^{\beta_2} = e^{`r sprintf("%.3f", co[2, 1])`} = `r sprintf("%.2f", or[2])`$$
+
+An odds ratio of 1 would mean no difference.
+
+> **Result.** The odds that a pause becomes a rest break are about **`r sprintf("%.1f", or[2])` times as high** on the right third of the page as on the left (95% CI `r sprintf("%.2f", ci[2, 1])` to `r sprintf("%.2f", ci[2, 2])`), p `r fmt_p(p_obs)`. We reject H~0~.  
+> The middle and the left cannot be told apart.  
+> The right side had the higher rate in `r up` of `r n` sessions.
+
+**Keep it in proportion.** Rest breaks are rare everywhere: `r sprintf("%.1f", tot$pct[1])`% of pauses on the left and `r sprintf("%.1f", tot$pct[3])`% on the right.
+
+**Why the right side?** This test cannot say. One simple possibility is that the right side is where a line ends. My hand has to travel all the way back to start the next line, so it is a natural place to stop.
+
+## Requirements and limits
+
+- **Independent pauses.** The model treats every pause as its own event, but two pauses in a row can be related. The counts vary somewhat more than the model expects. A version that allows for the extra variation (quasi-binomial) gives p = `r sprintf("%.3f", p_q)`, so the conclusion at α = 0.05 is the same but the evidence is weaker.
+- **Where I write.** The thirds are equal parts of the width I wrote on, across all sessions.
+- **A chosen cutoff.** Counting a pause as a rest break from 20 seconds on is my own rule.
+- **One person.** This is a study of one person. It says something about my sessions, and nothing about other people with SMA.
+- **Practice.** I am still getting used to writing like this, so the pattern could change as I practice.
+- **More than one test.** I tried about 15 tests on these data. A strict correction for that would lower the cutoff from 0.05 to 0.0033. This result `r if (p_obs < strict) "is below it" else "is not below it"`, but the more careful version above `r if (p_q < strict) "is too" else "is not"`.
+- **Looking early.** The analysis at `r n_goal` entries is the one that counts.
+
+## Sources
+
+* My handwritten entries and their session data: [iccesar.com/writing](https://iccesar.com/writing/)
+
+This page describes my own writing data to show how logistic regression works. It is not medical advice.

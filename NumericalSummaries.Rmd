@@ -1,0 +1,194 @@
+---
+title: "Describing Data"
+output:
+  html_document:
+    code_folding: hide
+    mathjax: null
+    pandoc_args: ["--mathml"]
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, dpi = 150,
+                      dev.args = list(bg = "transparent"))   # pictures sit on the page color
+library(ggplot2)
+
+# Every picture is drawn twice, once for light mode and once for dark mode.
+# The page shows whichever one matches the reader's device.
+# Each color always means the same thing on this page.
+# bg is the color of the page behind the picture.
+palettes <- list(
+  light = list(bg = "#ffffff", ink = "#191919", ink_soft = "#666666",
+               quiet = "#d9d9d9", faint = "#f0f0f0",
+               col_no = "#257de0", col_carry = "#f47230", col_sma = "#00b894"),
+  dark  = list(bg = "#241e1c", ink = "#f3ede8", ink_soft = "#a89a93",
+               quiet = "#6b5d57", faint = "#3a302c",
+               col_no = "#338ced", col_carry = "#e76624", col_sma = "#00a888")
+)
+# blue = my pen strokes, orange = the mean
+on_fill <- "#191919"       # text that sits on a colored shape, same in both modes
+
+set_mode <- function(mode) {
+  list2env(palettes[[mode]], envir = globalenv())
+  theme_picture <<- theme_void(base_size = 13) +
+    theme(plot.title = element_text(face = "bold", colour = ink, size = 15,
+                                    margin = margin(b = 4)),
+          plot.subtitle = element_text(colour = ink_soft, size = 11,
+                                       margin = margin(b = 10)),
+          plot.caption = element_text(colour = ink_soft, size = 8.5, hjust = 0,
+                                      margin = margin(t = 10)),
+          plot.title.position = "plot", plot.caption.position = "plot",
+          plot.background = element_rect(fill = NA, colour = NA),
+          plot.margin = margin(12, 12, 12, 12))
+}
+set_mode("light")
+
+light_and_dark <- function(draw) {
+  for (mode in c("light", "dark")) { set_mode(mode); print(draw()) }
+  set_mode("light")
+}
+
+# Tag the first picture of a chunk "fig-light" and the second "fig-dark".
+knitr::knit_hooks$set(plot = function(x, options) {
+  cls <- if (options$fig.cur == 2) "fig-dark" else "fig-light"
+  sprintf('<img src="%s" alt="%s" class="%s" width="%d" />',
+          x, options$fig.alt, cls, round(options$fig.width * 96))
+})
+```
+
+<style>
+img.fig-light, img.fig-dark { display: block; margin: 1.2em auto; max-width: 100%; height: auto; border-radius: 6px; }
+img.fig-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  img.fig-light { display: none; }
+  img.fig-dark { display: block; }
+}
+</style>
+
+Before any test, describe the data. A few numbers and one picture show what is typical, how much things vary, and whether anything looks unusual.
+
+```{r how-many, include=FALSE}
+n_now  <- 12    # update together with the data below
+n_goal <- 30
+fmt_p  <- function(p) if (p < 0.001) "< 0.001" else paste("=", sprintf("%.3f", p))
+strict <- 0.05 / 15    # strict (Bonferroni) cutoff for about 15 tests
+```
+
+> **Preliminary: `r n_now` sessions.** This is an active project. The numbers on this page update as I add writing entries, and the planned analysis uses `r n_goal`. Treat everything here as an early look.
+
+## Example 1: What does a writing session look like?
+
+**The data.** I write by hand on an iPad and Nebo records every pen stroke. These are the sessions behind my [Writing posts](https://iccesar.com/writing/). The data are about one person, me.
+
+A **rest break** is a pause of 20 seconds or more. **Ink time** is the time the pen is moving on the page. **Rest share** is the part of the session spent in rest breaks.
+
+```{r session-data}
+# Session summaries from my own writing entries.
+sessions <- data.frame(
+  entry = sprintf("%04d", 1:12),
+  date  = as.Date(c("2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28",
+                    "2026-12-01", "2026-12-03", "2026-12-05", "2026-12-08", "2026-12-10",
+                    "2026-12-12", "2026-12-15")),
+  words   = c(312, 231, 264, 302, 272, 225, 366, 374, 393, 453, 347, 324),
+  strokes = c(1288, 1023, 1157, 1288, 1245, 968, 1593, 1513, 1620, 1907, 1431, 1371),
+  minutes = c(62.3, 44.2, 51.6, 42.8, 45.4, 44.6, 41.3, 44.2, 53.8, 47.4, 39.6, 41.5),
+  ink     = c(8.8, 6.6, 7.4, 8.4, 8.5, 7.0, 10.3, 10.5, 10.9, 12.0, 9.3, 9.1),
+  share = c(58.4, 55.4, 57.6, 44.9, 43.0, 57.4, 30.0, 33.0, 42.4, 21.1, 29.3, 39.5),
+  wpm     = c(35.6, 35.0, 35.6, 35.8, 32.1, 32.3, 35.4, 35.7, 35.9, 37.7, 37.2, 35.8),
+  stroke  = c(0.296, 0.317, 0.325, 0.317, 0.329, 0.375, 0.304, 0.317, 0.321, 0.304, 0.300, 0.288)
+)
+n <- nrow(sessions)
+stopifnot(n == n_now)
+knitr::kable(transform(sessions, date = format(date, "%b\u00a0%d")), digits = c(0, 0, 0, 0, 1, 1, 1, 1, 2),
+             col.names = c("Entry", "Date (2026)", "Words", "Strokes", "Session (min)", "Ink time (min)",
+                           "Rest share (%)", "Words per ink minute", "Median stroke (s)"))
+```
+
+### The summary numbers
+
+```{r summary-table}
+measures <- c(words = "Words", minutes = "Session (min)", ink = "Ink time (min)",
+              share = "Rest share (%)", wpm = "Words per ink minute")
+describe <- function(x) c(min(x), quantile(x, 0.25), median(x), mean(x), quantile(x, 0.75), max(x), sd(x))
+summ <- t(sapply(sessions[names(measures)], describe))
+knitr::kable(data.frame(Measure = unname(measures), summ, row.names = NULL), digits = 1,
+             col.names = c("Measure", "Min", "Q1", "Median", "Mean", "Q3", "Max", "Std. dev."))
+```
+
+**The center.** The median is the middle value when the sessions are put in order. The mean adds everything up and divides by how many there are:
+
+$$\bar{x} = \frac{\sum x_i}{n}$$
+
+*where* $x_i$ is the value for session $i$ and $n$ is the number of sessions.
+
+**The spread.** The standard deviation is roughly how far a typical session sits from the mean:
+
+$$s = \sqrt{\frac{\sum (x_i - \bar{x})^2}{n - 1}}$$
+
+Q1 and Q3 mark the middle half of the sessions.
+
+```{r cv, include=FALSE}
+cv <- function(x) 100 * sd(x) / mean(x)
+```
+
+> **Result.** A typical session is about **`r round(median(sessions$words))` words** in **`r round(median(sessions$minutes))` minutes**, and the pen is moving for only about **`r round(median(sessions$ink))`** of those minutes.  
+> My speed while the pen moves hardly changes: the standard deviation is `r sprintf("%.0f", cv(sessions$wpm))`% of the mean.  
+> My rest share changes a lot: the standard deviation is `r sprintf("%.0f", cv(sessions$share))`% of the mean.
+
+So the difference between one of my sessions and another is mostly in the resting and not in the writing speed.
+
+## Example 2: How long is one pen stroke?
+
+A stroke is one touch of the pen, from pen down to pen up. This picture counts all the strokes by how long they lasted.
+
+```{r stroke-bins}
+# Number of strokes in each 0.05 second bin, all sessions together.
+# The first bin is 0 to 0.05 s. Strokes of 2 s or more are counted in "over".
+bins <- data.frame(
+  from  = seq(0, 1.95, by = 0.05),
+  count = c(89, 1066, 2531, 1778, 1263, 1217, 1232, 1040, 941, 874,
+            616, 529, 422, 446, 331, 326, 271, 210, 208, 152,
+            122, 98, 91, 63, 46, 47, 35, 50, 43, 34,
+            36, 39, 19, 17, 18, 11, 23, 19, 9, 4)
+)
+over          <- 38
+stroke_median <- 0.31    # seconds, all strokes
+stroke_mean   <- 0.40
+stopifnot(sum(bins$count) + over == sum(sessions$strokes))
+```
+
+```{r stroke-hist, fig.width=8.6, fig.height=4.6, fig.alt="Histogram of pen stroke durations. Most strokes last between 0.1 and 0.5 seconds, with a peak just above 0.1 seconds and a long tail to the right. The mean, 0.40 seconds, sits to the right of the median, 0.31 seconds."}
+light_and_dark(function() {
+  ggplot(bins, aes(from + 0.025, count)) +
+    geom_col(fill = col_no, width = 0.045) +
+    annotate("segment", x = c(stroke_median, stroke_mean), xend = c(stroke_median, stroke_mean),
+             y = 0, yend = c(2450, 2050), colour = c(ink, col_carry), linewidth = 1) +
+    annotate("text", x = c(stroke_median, stroke_mean) + 0.02, y = c(2450, 2050), hjust = 0,
+             colour = ink, fontface = "bold", size = 4,
+             label = sprintf(c("median %.2f s", "mean %.2f s"), c(stroke_median, stroke_mean))) +
+    labs(title = "How long my pen strokes last",
+         subtitle = sprintf("%s strokes from %d sessions. The %d strokes of 2 seconds or more are not drawn.",
+                            format(sum(sessions$strokes), big.mark = ","), n, as.integer(over)),
+         x = "Duration of one stroke (seconds)", y = "Number of strokes") +
+    theme_picture +
+    theme(axis.text = element_text(colour = ink_soft, size = 10),
+          axis.title.x = element_text(colour = ink_soft, size = 10, margin = margin(t = 8)),
+          axis.title.y = element_text(colour = ink_soft, size = 10, angle = 90, margin = margin(r = 8)),
+          panel.grid.major.y = element_line(colour = faint))
+})
+```
+
+**Reading the picture.** The shape is **right-skewed**: most strokes are short, and a few long ones stretch the tail to the right. Those long strokes pull the mean above the median. When data look like this, the median describes a typical value better, and tests that use ranks are often a good choice.
+
+## Requirements and limits
+
+- **Describing is not testing.** Nothing on this page says whether a difference is real or chance. The other pages do that.
+- **Strokes are not all the same thing.** A stroke can be a dot or several connected letters, so its length depends on the letters as well as on my hand.
+- **Same sessions, different days.** The sessions come in order and I am still getting used to writing like this, so a single average can hide a change over time. The [linear regression page](LinearRegression.html) looks at that.
+- **One person.** This is a study of one person. It says something about my sessions, and nothing about other people with SMA.
+- **Looking early.** The analysis at `r n_goal` entries is the one that counts.
+
+## Sources
+
+* My handwritten entries and their session data: [iccesar.com/writing](https://iccesar.com/writing/)
+
+This page describes my own writing data to show how to describe a set of data. It is not medical advice.
