@@ -1,0 +1,274 @@
+---
+title: "Wilcoxon Tests"
+output:
+  html_document:
+    code_folding: hide
+    mathjax: null
+    pandoc_args: ["--mathml"]
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, dpi = 150,
+                      dev.args = list(bg = "transparent"))   # pictures sit on the page color
+library(ggplot2)
+
+# Every picture is drawn twice, once for light mode and once for dark mode.
+# The page shows whichever one matches the reader's device.
+# Each color always means the same thing on this page.
+# bg is the color of the page behind the picture.
+palettes <- list(
+  light = list(bg = "#ffffff", ink = "#191919", ink_soft = "#666666",
+               quiet = "#d9d9d9", faint = "#f0f0f0",
+               col_no = "#257de0", col_carry = "#f47230", col_sma = "#00b894"),
+  dark  = list(bg = "#241e1c", ink = "#f3ede8", ink_soft = "#a89a93",
+               quiet = "#6b5d57", faint = "#3a302c",
+               col_no = "#338ced", col_carry = "#e76624", col_sma = "#00a888")
+)
+# orange = pressure went down, blue = pressure went up, gray = everything else
+on_fill <- "#191919"       # text that sits on a colored shape, same in both modes
+
+set_mode <- function(mode) {
+  list2env(palettes[[mode]], envir = globalenv())
+  theme_picture <<- theme_void(base_size = 13) +
+    theme(plot.title = element_text(face = "bold", colour = ink, size = 15,
+                                    margin = margin(b = 4)),
+          plot.subtitle = element_text(colour = ink_soft, size = 11,
+                                       margin = margin(b = 10)),
+          plot.caption = element_text(colour = ink_soft, size = 8.5, hjust = 0,
+                                      margin = margin(t = 10)),
+          plot.title.position = "plot", plot.caption.position = "plot",
+          plot.background = element_rect(fill = NA, colour = NA),
+          plot.margin = margin(12, 12, 12, 12))
+}
+set_mode("light")
+
+light_and_dark <- function(draw) {
+  for (mode in c("light", "dark")) { set_mode(mode); print(draw()) }
+  set_mode("light")
+}
+
+# Tag the first picture of a chunk "fig-light" and the second "fig-dark".
+knitr::knit_hooks$set(plot = function(x, options) {
+  cls <- if (options$fig.cur == 2) "fig-dark" else "fig-light"
+  sprintf('<img src="%s" alt="%s" class="%s" width="%d" />',
+          x, options$fig.alt, cls, round(options$fig.width * 96))
+})
+```
+
+<style>
+img.fig-light, img.fig-dark { display: block; margin: 1.2em auto; max-width: 100%; height: auto; border-radius: 6px; }
+img.fig-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  img.fig-light { display: none; }
+  img.fig-dark { display: block; }
+}
+</style>
+
+A Wilcoxon test compares groups using ranks instead of the raw values. This page uses the **signed-rank** test, which is for paired data: two measurements of the same thing, such as before and after. It asks whether the changes tend to go in one direction.
+
+```{r how-many, include=FALSE}
+n_now  <- 12    # update together with the data below
+n_goal <- 30
+```
+
+> **Preliminary: `r n_now` sessions.** This is an active project. The numbers on this page update as I add writing entries, and the planned analysis uses `r n_goal`. Treat everything here as an early look.
+
+## Example 1: Does my pen pressure fade while I write?
+
+**The data.** I write by hand on an iPad and Nebo records every pen stroke, including how hard the pen is pressed. This page uses the sessions behind my [Writing posts](https://iccesar.com/writing/), so the data are about one person, me.
+
+**The measurement.** I split each session into four quarters with an equal number of strokes and averaged the pen pressure in each quarter. This example compares the first quarter with the last quarter of the same session. Pressure is in the app's own units, which have no physical meaning on their own, so only the comparison within a session matters.
+
+```{r fade-data}
+# Session summaries from my own writing entries: mean pen pressure (app units)
+# over the first and the last quarter of the pen strokes in each session.
+fade <- data.frame(
+  entry = sprintf("%04d", 1:12),
+  date  = as.Date(c("2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28",
+                    "2026-12-01", "2026-12-03", "2026-12-05", "2026-12-08", "2026-12-10",
+                    "2026-12-12", "2026-12-15")),
+  first = c(21.520, 16.894, 13.781, 16.520, 14.352, 16.074,
+            19.511, 21.611, 19.745, 20.312, 23.064, 23.128),
+  last  = c(18.485, 13.814, 14.270, 16.089, 13.841, 11.030,
+            18.511, 16.288, 17.204, 16.470, 20.138, 22.357)
+)
+n <- nrow(fade)
+stopifnot(n == n_now)
+```
+
+```{r fade-table}
+fade$change <- fade$last - fade$first
+fade$rank   <- rank(abs(fade$change))         # 1 = smallest change, ignoring direction
+
+show <- transform(fade, date = format(date, "%b %d, %Y"), pct = 100 * change / first)
+show <- show[, c("entry", "date", "first", "last", "change", "pct", "rank")]
+knitr::kable(show, digits = 1, align = "llrrrrr",
+             col.names = c("Entry", "Date", "First quarter", "Last quarter", "Change",
+                           "Change (%)", "Rank of the change"))
+```
+
+```{r fade-lines, fig.width=8.6, fig.height=4.8, fig.alt="One line per writing session, running from mean pen pressure in the first quarter to mean pen pressure in the last quarter. Most lines slope down. Sessions where pressure fell are orange and sessions where it rose are blue."}
+long <- rbind(data.frame(entry = fade$entry, x = 1, y = fade$first, change = fade$change),
+              data.frame(entry = fade$entry, x = 2, y = fade$last,  change = fade$change))
+long$way <- ifelse(long$change < 0, "down", "up")
+med <- data.frame(x = 1:2, y = c(median(fade$first), median(fade$last)))
+
+light_and_dark(function() {
+  ggplot(long, aes(x, y)) +
+    geom_line(aes(group = entry, colour = way), linewidth = 0.9, alpha = 0.85) +
+    geom_point(aes(colour = way), size = 2.8) +
+    scale_colour_manual(values = c(down = col_carry, up = col_no), guide = "none") +
+    scale_x_continuous(breaks = 1:2, labels = c("First quarter", "Last quarter"),
+                       limits = c(0.8, 2.2)) +
+    labs(title = "Pen pressure at the start and the end of each session",
+         subtitle = "Each line is one session. Orange went down, blue went up.",
+         y = "Mean pen pressure (app units)",
+         caption = paste0("Data: my own writing entries, ", min(fade$entry), " to ",
+                          max(fade$entry), ".")) +
+    theme_picture +
+    theme(axis.text.x = element_text(colour = ink, size = 11, face = "bold", margin = margin(t = 6)),
+          axis.text.y = element_text(colour = ink_soft, size = 10, margin = margin(r = 6)),
+          axis.title.y = element_text(colour = ink_soft, size = 10, angle = 90, margin = margin(r = 8)),
+          panel.grid.major.y = element_line(colour = faint))
+})
+```
+
+**Hypotheses.** H~0~: the changes from the first quarter to the last are centered on 0, so pressure is as likely to rise as to fall. H~a~: the changes are not centered on 0. Significance level α = 0.05, two-sided.
+
+**The idea.** Find the change in each session, rank the changes by size while ignoring the sign, then add up the ranks of the changes that went up:
+
+$$V = \sum_{d_i > 0} R_i$$
+
+*where* $d_i$ is the last quarter minus the first quarter in session $i$, and $R_i$ is the rank of the size of that change, with 1 for the smallest. If H~0~ were true, the ups and downs would share the ranks about equally, and $V$ would be near $n(n+1)/4 = `r n * (n + 1) / 4`$, where $n = `r n`$ sessions.
+
+```{r fade-ranks, fig.width=8.6, fig.height=4.8, fig.alt="Horizontal bars showing the change in pen pressure for each session, ordered by size and labeled with the rank. Nearly all bars point left, meaning pressure fell."}
+bars <- fade[order(fade$rank), ]
+bars$row <- seq_len(n)
+
+light_and_dark(function() {
+  ggplot(bars, aes(change, row, fill = change < 0)) +
+    geom_col(orientation = "y", width = 0.72) +
+    geom_vline(xintercept = 0, colour = ink_soft, linewidth = 0.5) +
+    geom_text(aes(label = paste("rank", rank), hjust = ifelse(change < 0, 1.15, -0.15)),
+              colour = ink, size = 3.5) +
+    scale_fill_manual(values = c("TRUE" = col_carry, "FALSE" = col_no), guide = "none") +
+    scale_y_continuous(breaks = bars$row, labels = bars$entry) +
+    scale_x_continuous(expand = expansion(mult = c(0.14, 0.14))) +
+    labs(title = "The changes, ranked by size",
+         subtitle = "Left of the line, pressure fell. Right of the line, it rose.",
+         x = "Change in mean pen pressure (last quarter minus first)") +
+    theme_picture +
+    theme(axis.text = element_text(colour = ink_soft, size = 10),
+          axis.title.x = element_text(colour = ink_soft, size = 10, margin = margin(t = 8)))
+})
+```
+
+```{r fade-test}
+test <- wilcox.test(fade$last, fade$first, paired = TRUE, conf.int = TRUE)
+test
+```
+
+```{r fade-values, include=FALSE}
+fmt_p  <- function(p) if (p < 0.001) "< 0.001" else paste("=", sprintf("%.3f", p))
+V      <- unname(test$statistic)
+down   <- sum(fade$change < 0)
+pct    <- 100 * fade$change / fade$first
+pct_t  <- wilcox.test(pct)
+t_chk  <- t.test(fade$last, fade$first, paired = TRUE)
+reject <- test$p.value < 0.05
+```
+
+```{r fade-dist, fig.width=8.6, fig.height=4.2, fig.alt="The exact distribution of the signed-rank statistic when the null hypothesis is true. It is a symmetric mound. The observed value is marked in the far left tail."}
+null <- data.frame(v = 0:(n * (n + 1) / 2))
+null$p <- dsignrank(null$v, n)
+lo   <- qsignrank(0.025, n) - 1               # largest V still in the lower rejection region
+null$tail <- null$v <= lo | null$v >= n * (n + 1) / 2 - lo
+
+light_and_dark(function() {
+  ggplot(null, aes(v, p)) +
+    geom_col(aes(fill = tail), width = 0.8) +
+    scale_fill_manual(values = c("TRUE" = col_carry, "FALSE" = quiet), guide = "none") +
+    annotate("segment", x = V, xend = V, y = 0, yend = max(null$p) * 0.62,
+             colour = col_no, linewidth = 1) +
+    annotate("point", x = V, y = max(null$p) * 0.62, colour = col_no, size = 4) +
+    annotate("text", x = V, y = max(null$p) * 0.74, hjust = 0.2, colour = ink,
+             fontface = "bold", size = 4.2, label = paste("observed V =", V)) +
+    labs(title = "Where the result falls if pressure were as likely to rise as to fall",
+         subtitle = paste0("Every possible value of V for ", n,
+                           " sessions. Orange marks the rejection region, at most 5% in total."),
+         x = "V") +
+    theme_picture +
+    theme(axis.text.x = element_text(colour = ink_soft, size = 10, margin = margin(t = 6)),
+          axis.title.x = element_text(colour = ink_soft, size = 10, margin = margin(t = 6)))
+})
+```
+
+> **Result.** V = `r V` with n = `r n` sessions, p `r fmt_p(test$p.value)`. We `r if (reject) "reject" else "fail to reject"` H~0~.  
+> Pen pressure was lower in the last quarter in **`r down` of `r n`** sessions.  
+> The typical change was **`r sprintf("%.1f", test$estimate)`** units (95% CI `r sprintf("%.1f", test$conf.int[1])` to `r sprintf("%.1f", test$conf.int[2])`), and the median change was **`r sprintf("%.0f", median(pct))`%** of the starting pressure.
+
+**Why not a t test?** A paired t test is also possible here, and it gives p `r fmt_p(t_chk$p.value)`. With only `r n` sessions it is hard to check whether the changes follow a normal distribution, and the signed-rank test does not need that. It also keeps one unusual session from having too much influence, because only its rank counts.
+
+**Checking the units.** The app was updated before entry 0011, which may have changed how pressure is recorded. Using the percent change within each session instead of the raw change avoids that problem, and it gives p `r fmt_p(pct_t$p.value)`.
+
+## Getting closer to a baseline
+
+A baseline is my usual range, the thing I can compare against later. One session cannot give me that, because sessions differ too much. This picture repeats the estimate after every new entry, using only the sessions I had at that point.
+
+```{r running, include=FALSE}
+run <- do.call(rbind, lapply(6:n, function(k) {
+  w <- wilcox.test(fade$last[1:k], fade$first[1:k], paired = TRUE, conf.int = TRUE)
+  data.frame(k = k, est = unname(w$estimate), lo = w$conf.int[1], hi = w$conf.int[2])
+}))
+width <- run$hi - run$lo
+drift <- cor.test(seq_len(n), fade$change, method = "spearman")
+
+# What 30 sessions might look like if they behave like the ones so far:
+# draw 30 changes at random from the observed ones, many times.
+set.seed(30)
+sim <- replicate(2000, {
+  x <- sample(fade$change, n_goal, replace = TRUE) + rnorm(n_goal, 0, 1e-6)
+  diff(wilcox.test(x, conf.int = TRUE)$conf.int)
+})
+```
+
+```{r running-picture, fig.width=8.6, fig.height=4.6, fig.alt="The typical change in pen pressure and its 95 percent confidence interval, recalculated after each entry from the sixth to the latest. The estimate stays below zero and the interval becomes narrower as sessions are added."}
+light_and_dark(function() {
+  ggplot(run, aes(k, est)) +
+    geom_hline(yintercept = 0, colour = ink_soft, linetype = "dashed") +
+    geom_linerange(aes(ymin = lo, ymax = hi), colour = col_carry, linewidth = 1.4, alpha = 0.55) +
+    geom_point(colour = col_carry, size = 3.6) +
+    scale_x_continuous(breaks = run$k) +
+    labs(title = "The estimate after each new session",
+         subtitle = "Dot: typical change so far. Line: 95% confidence interval. Dashed line: no change.",
+         x = "Number of sessions included", y = "Change in pen pressure (app units)") +
+    theme_picture +
+    theme(axis.text = element_text(colour = ink_soft, size = 10),
+          axis.title.x = element_text(colour = ink_soft, size = 10, margin = margin(t = 8)),
+          axis.title.y = element_text(colour = ink_soft, size = 10, angle = 90, margin = margin(r = 8)),
+          panel.grid.major.y = element_line(colour = faint))
+})
+```
+
+The picture starts at 6 sessions because that is the fewest that can give a 95% interval with this test. The interval was `r sprintf("%.1f", width[1])` units wide then and is `r sprintf("%.1f", width[length(width)])` now.
+
+**What I expect at `r n_goal` entries.** If my next sessions behave like these, the interval should shrink to about `r sprintf("%.1f", median(sim))` units wide and stay below 0. That is an expectation and not a result, and writing it down now means it can turn out wrong.
+
+**Am I at a baseline yet?** It is too early to say. The size of the fade shows no clear trend from entry to entry (Spearman p = `r sprintf("%.2f", drift$p.value)`), but `r n` sessions could easily miss one, and the fade still ranges from `r sprintf("%.0f", min(100 * fade$change / fade$first))`% to `r sprintf("%+.0f", max(100 * fade$change / fade$first))`%.
+
+## Requirements and limits
+
+- **Paired data.** Each session gives one pair, and the two halves of a pair come from the same session on the same day. I do sometimes shift in my seat partway through.
+- **Symmetric changes.** The signed-rank test assumes the changes are roughly symmetric around their center. With `r n` sessions that can only be checked loosely.
+- **Independent sessions.** The sessions are separate days, but they are all mine and they are close together, so they are not fully independent.
+- **One person.** This is a study of one person. It says something about my sessions, and nothing about other people with SMA.
+- **Pressure is not strength.** Pressing less is consistent with fatigue, but the angle of the pen, my arm position, and how I feel about the topic also change it. This test shows that pressure falls. It does not show why.
+- **Practice.** I am still getting used to writing like this, and my sessions are changing as I go. Comparing the start and end of the *same* session removes most of that, but the size of the fade could still change as I practice.
+- **More than one test.** I tried about 15 tests on these data before choosing this example, and it was one of the clearest results. Trying many tests makes a small p-value easier to find by luck. A strict correction for 15 tests would lower the cutoff from 0.05 to 0.0033, and this result `r if (test$p.value < 0.05 / 15) "is still below it" else "is not below it"`.
+- **Looking early.** I am checking the result before all `r n_goal` entries are in, and checking repeatedly also makes a small p-value easier to find. The analysis at `r n_goal` entries is the one that counts.
+
+## Sources
+
+* My handwritten entries and their session data: [iccesar.com/writing](https://iccesar.com/writing/)
+
+This page describes my own writing data to show how a Wilcoxon test works. It is not medical advice.
