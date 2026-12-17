@@ -31,12 +31,16 @@ That question is why this notebook exists. I have a curious mind, so I gravitate
 <span class="page-card-text">Did nusinersen help infants reach motor milestones? Two chi-squared tests on the results of the ENDEAR trial.</span>
 </a>
 
+<a class="page-card" href="WilcoxonTests.html">
+<span class="page-card-title">Wilcoxon Tests</span>
+<span class="page-card-text">Does my pen pressure fade during a writing session? A signed-rank test on my own handwriting data (preliminary, 12 sessions).</span>
+</a>
+
 ## What's coming
 
 I'm adding one page at a time, each built around SMA.
 
 * Describing data (planned)
-* Wilcoxon tests (planned)
 * Kruskal-Wallis (planned)
 * ANOVA (planned)
 * Linear regression (planned)
