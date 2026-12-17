@@ -1,0 +1,188 @@
+---
+title: "Linear Regression"
+output:
+  html_document:
+    code_folding: hide
+    mathjax: null
+    pandoc_args: ["--mathml"]
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, dpi = 150,
+                      dev.args = list(bg = "transparent"))   # pictures sit on the page color
+library(ggplot2)
+
+# Every picture is drawn twice, once for light mode and once for dark mode.
+# The page shows whichever one matches the reader's device.
+# Each color always means the same thing on this page.
+# bg is the color of the page behind the picture.
+palettes <- list(
+  light = list(bg = "#ffffff", ink = "#191919", ink_soft = "#666666",
+               quiet = "#d9d9d9", faint = "#f0f0f0",
+               col_no = "#257de0", col_carry = "#f47230", col_sma = "#00b894"),
+  dark  = list(bg = "#241e1c", ink = "#f3ede8", ink_soft = "#a89a93",
+               quiet = "#6b5d57", faint = "#3a302c",
+               col_no = "#338ced", col_carry = "#e76624", col_sma = "#00a888")
+)
+# orange = the fitted line, blue = my sessions
+on_fill <- "#191919"       # text that sits on a colored shape, same in both modes
+
+set_mode <- function(mode) {
+  list2env(palettes[[mode]], envir = globalenv())
+  theme_picture <<- theme_void(base_size = 13) +
+    theme(plot.title = element_text(face = "bold", colour = ink, size = 15,
+                                    margin = margin(b = 4)),
+          plot.subtitle = element_text(colour = ink_soft, size = 11,
+                                       margin = margin(b = 10)),
+          plot.caption = element_text(colour = ink_soft, size = 8.5, hjust = 0,
+                                      margin = margin(t = 10)),
+          plot.title.position = "plot", plot.caption.position = "plot",
+          plot.background = element_rect(fill = NA, colour = NA),
+          plot.margin = margin(12, 12, 12, 12))
+}
+set_mode("light")
+
+light_and_dark <- function(draw) {
+  for (mode in c("light", "dark")) { set_mode(mode); print(draw()) }
+  set_mode("light")
+}
+
+# Tag the first picture of a chunk "fig-light" and the second "fig-dark".
+knitr::knit_hooks$set(plot = function(x, options) {
+  cls <- if (options$fig.cur == 2) "fig-dark" else "fig-light"
+  sprintf('<img src="%s" alt="%s" class="%s" width="%d" />',
+          x, options$fig.alt, cls, round(options$fig.width * 96))
+})
+```
+
+<style>
+img.fig-light, img.fig-dark { display: block; margin: 1.2em auto; max-width: 100%; height: auto; border-radius: 6px; }
+img.fig-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  img.fig-light { display: none; }
+  img.fig-dark { display: block; }
+}
+</style>
+
+Linear regression draws the straight line that best describes how one number changes with another. It also says how uncertain that line is.
+
+```{r how-many, include=FALSE}
+n_now  <- 12    # update together with the data below
+n_goal <- 30
+fmt_p  <- function(p) if (p < 0.001) "< 0.001" else paste("=", sprintf("%.3f", p))
+strict <- 0.05 / 15    # strict (Bonferroni) cutoff for about 15 tests
+```
+
+> **Preliminary: `r n_now` sessions.** This is an active project. The numbers on this page update as I add writing entries, and the planned analysis uses `r n_goal`. Treat everything here as an early look.
+
+## Example 1: Am I resting less as I get used to writing?
+
+**The question.** Does the part of a session that I spend resting go down from one writing entry to the next?
+
+**The data.** I write by hand on an iPad and Nebo records when each pen stroke starts and ends. A rest break is a pause of 20 seconds or more, and the **rest share** is the percent of the session spent in rest breaks. These are the sessions behind my [Writing posts](https://iccesar.com/writing/). The data are about one person, me.
+
+```{r rest-data}
+# Rest share (percent of the session spent in pauses of 20 s or more).
+rest <- data.frame(
+  entry = 1:12,
+  date  = as.Date(c("2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28",
+                    "2026-12-01", "2026-12-03", "2026-12-05", "2026-12-08", "2026-12-10",
+                    "2026-12-12", "2026-12-15")),
+  share = c(58.4, 55.4, 57.6, 44.9, 43.0, 57.4, 30.0, 33.0, 42.4, 21.1, 29.3, 39.5)
+)
+n <- nrow(rest)
+stopifnot(n == n_now)
+knitr::kable(transform(rest, entry = sprintf("%04d", entry), date = format(date, "%b %d, %Y")), digits = 1,
+             align = "llr", col.names = c("Entry", "Date", "Rest share (%)"))
+```
+
+**The model.**
+
+$$Y_i = \beta_0 + \beta_1 X_i + \epsilon_i$$
+
+*where* $Y_i$ is the rest share of session $i$, $X_i$ is the entry number, $\beta_0$ is the height of the line at entry 0, $\beta_1$ is the slope (the change in rest share per entry), and $\epsilon_i$ is the leftover error.
+
+**Hypotheses.** H~0~: $\beta_1 = 0$, the line is flat. H~a~: $\beta_1 \neq 0$. Significance level α = 0.05.
+
+```{r rest-fit}
+fit <- lm(share ~ entry, data = rest)
+co  <- summary(fit)$coefficients
+knitr::kable(data.frame(Term = c("Intercept", "Entry (slope)"), co[, 1:3],
+                        p = sub("= ", "", sapply(co[, 4], fmt_p)), row.names = NULL),
+             digits = 2, align = "lrrrr", col.names = c("Term", "Estimate", "Std. error", "t", "p"))
+```
+
+```{r rest-values, include=FALSE}
+b0 <- unname(coef(fit)[1]); b1 <- unname(coef(fit)[2]); ci <- confint(fit)[2, ]
+p_obs <- co[2, 4]; r2 <- summary(fit)$r.squared
+shap <- shapiro.test(resid(fit)); zero_at <- ceiling(-b0 / b1)
+stopifnot(p_obs < 0.05, b1 < 0)
+```
+
+```{r rest-picture, fig.width=8.6, fig.height=4.8, fig.alt="Rest share for each writing entry, with a straight line fitted through the points. The line falls from about 57 percent at the first entry to about 28 percent at the twelfth. The points scatter up to about 13 points above and below it."}
+grid <- data.frame(entry = seq(1, n, length.out = 100))
+band <- cbind(grid, predict(fit, grid, interval = "confidence"))
+light_and_dark(function() {
+  ggplot(rest, aes(entry, share)) +
+    geom_ribbon(data = band, aes(x = entry, ymin = lwr, ymax = upr), inherit.aes = FALSE, fill = faint) +
+    geom_line(data = band, aes(entry, fit), colour = col_carry, linewidth = 1.6) +
+    geom_point(colour = col_no, size = 3.6) +
+    scale_x_continuous(breaks = seq_len(n)) +
+    scale_y_continuous(limits = c(0, 80), breaks = seq(0, 80, 20), labels = function(v) paste0(v, "%")) +
+    labs(title = "Rest share from one writing entry to the next",
+         subtitle = "Each dot is one session. The shaded band is the 95% confidence interval for the line.",
+         x = "Entry number", y = "Part of the session spent resting") +
+    theme_picture +
+    theme(axis.text = element_text(colour = ink_soft, size = 10),
+          axis.title.x = element_text(colour = ink_soft, size = 10, margin = margin(t = 8)),
+          axis.title.y = element_text(colour = ink_soft, size = 10, angle = 90, margin = margin(r = 8)),
+          panel.grid.major.y = element_line(colour = faint))
+})
+```
+
+> **Result.** The rest share fell by about **`r sprintf("%.1f", -b1)` percentage points per entry** (95% CI `r sprintf("%.1f", -ci[2])` to `r sprintf("%.1f", -ci[1])`), p `r fmt_p(p_obs)`. We reject H~0~.  
+> R^2^ = `r sprintf("%.2f", r2)`, so the line accounts for about **`r sprintf("%.0f", 100 * r2)`%** of the variation in rest share between sessions.
+
+### What the line cannot do
+
+The line describes the entries I have. It cannot be followed far past them: it would reach 0% rest around entry `r zero_at`, and I will always need to rest. At some point the rest share has to level off. That level would be my baseline, and I am watching for it.
+
+## Requirements and limits
+
+```{r rest-checks, fig.width=8.6, fig.height=4.2, fig.alt="Two diagnostic plots. Left, a normal Q-Q plot of the residuals, with the points close to the line. Right, residuals in entry order, scattered above and below zero without a clear curve."}
+res <- resid(fit); qq <- qqnorm(res, plot.it = FALSE)
+slope <- diff(quantile(res, c(0.25, 0.75))) / diff(qnorm(c(0.25, 0.75)))
+inter <- quantile(res, 0.25) - slope * qnorm(0.25)
+panels <- c("Normal Q-Q plot", "Residuals in entry order")
+chk  <- rbind(data.frame(x = qq$x, y = qq$y, panel = panels[1]),
+              data.frame(x = rest$entry, y = res, panel = panels[2]))
+refs <- data.frame(panel = panels, a = c(inter, 0), b = c(slope, 0))
+light_and_dark(function() {
+  ggplot(chk, aes(x, y)) +
+    geom_abline(data = refs, aes(intercept = a, slope = b), colour = ink_soft, linetype = "dashed") +
+    geom_point(colour = col_no, size = 2.8) +
+    facet_wrap(~ panel, scales = "free_x") +
+    labs(title = "Checking the residuals",
+         subtitle = "Left: points near the line suggest normal residuals. Right: no curve or funnel is what we want to see.",
+         y = "Residual (percentage points)") +
+    theme_picture +
+    theme(axis.text = element_text(colour = ink_soft, size = 10),
+          axis.title.y = element_text(colour = ink_soft, size = 10, angle = 90, margin = margin(r = 8)),
+          strip.text = element_text(colour = ink, size = 11.5, face = "bold", margin = margin(b = 8)),
+          panel.spacing = unit(2, "lines"))
+})
+```
+
+- **A straight line.** The points show no clear curve yet, but a curve that levels off is what I expect later.
+- **Normal residuals.** The points follow the line, and a Shapiro-Wilk test finds no problem (p = `r sprintf("%.2f", shap$p.value)`). With `r n` points, though, only a large problem would show.
+- **Independent sessions.** The sessions come in order, and one could affect the next. The residuals show no clear pattern over time, but `r n` sessions are too few to be sure.
+- **Not proof of practice.** Getting used to writing is one explanation. Other things also changed between sessions, such as the topic, the time of day, and how I was sitting. This line cannot tell them apart.
+- **One person.** This is a study of one person. It says something about my sessions, and nothing about other people with SMA.
+- **More than one test.** I tried about 15 tests on these data. A strict correction for that would lower the cutoff from 0.05 to 0.0033, and this result `r if (p_obs < strict) "is below it" else "just misses it"` (p = `r sprintf("%.4f", p_obs)`).
+- **Looking early.** The analysis at `r n_goal` entries is the one that counts.
+
+## Sources
+
+* My handwritten entries and their session data: [iccesar.com/writing](https://iccesar.com/writing/)
+
+This page describes my own writing data to show how linear regression works. It is not medical advice.

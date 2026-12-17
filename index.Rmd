@@ -41,15 +41,34 @@ That question is why this notebook exists. I have a curious mind, so I gravitate
 <span class="page-card-text">Does my pen pressure change across a writing session? A blocked ANOVA on my own handwriting data (preliminary, 12 sessions).</span>
 </a>
 
+<a class="page-card" href="NumericalSummaries.html">
+<span class="page-card-title">Describing Data</span>
+<span class="page-card-text">What does one of my writing sessions look like in numbers? Summaries and a histogram of my own handwriting data (preliminary, 12 sessions).</span>
+</a>
+
+<a class="page-card" href="Kruskal.html">
+<span class="page-card-title">Kruskal-Wallis Test</span>
+<span class="page-card-text">Are my rest breaks longer on one side of the page? A rank test that finds no difference (preliminary, 12 sessions).</span>
+</a>
+
+<a class="page-card" href="LinearRegression.html">
+<span class="page-card-title">Linear Regression</span>
+<span class="page-card-text">Am I resting less as I get used to writing? A straight line through my own handwriting data (preliminary, 12 sessions).</span>
+</a>
+
+<a class="page-card" href="LogisticRegression.html">
+<span class="page-card-title">Logistic Regression</span>
+<span class="page-card-text">Do I stop to rest more often on the right side of the page? Odds from my own handwriting data (preliminary, 12 sessions).</span>
+</a>
+
+<a class="page-card" href="PermutationTests.html">
+<span class="page-card-title">Permutation Tests</span>
+<span class="page-card-text">Did I rest less in my later sessions? Every possible split of my own handwriting data (preliminary, 12 sessions).</span>
+</a>
+
 ## What's coming
 
-I'm adding one page at a time, each built around SMA.
-
-* Describing data (planned)
-* Kruskal-Wallis (planned)
-* Linear regression (planned)
-* Logistic regression (planned)
-* Permutation tests (planned)
+The pages marked preliminary update as I add writing entries. The planned analysis uses 30 of them.
 
 ----
 

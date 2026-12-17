@@ -1,0 +1,187 @@
+---
+title: "Kruskal-Wallis Test"
+output:
+  html_document:
+    code_folding: hide
+    mathjax: null
+    pandoc_args: ["--mathml"]
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, dpi = 150,
+                      dev.args = list(bg = "transparent"))   # pictures sit on the page color
+library(ggplot2)
+
+# Every picture is drawn twice, once for light mode and once for dark mode.
+# The page shows whichever one matches the reader's device.
+# Each color always means the same thing on this page.
+# bg is the color of the page behind the picture.
+palettes <- list(
+  light = list(bg = "#ffffff", ink = "#191919", ink_soft = "#666666",
+               quiet = "#d9d9d9", faint = "#f0f0f0",
+               col_no = "#257de0", col_carry = "#f47230", col_sma = "#00b894"),
+  dark  = list(bg = "#241e1c", ink = "#f3ede8", ink_soft = "#a89a93",
+               quiet = "#6b5d57", faint = "#3a302c",
+               col_no = "#338ced", col_carry = "#e76624", col_sma = "#00a888")
+)
+# orange = the rejection region, blue = my sessions and the observed result
+on_fill <- "#191919"       # text that sits on a colored shape, same in both modes
+
+set_mode <- function(mode) {
+  list2env(palettes[[mode]], envir = globalenv())
+  theme_picture <<- theme_void(base_size = 13) +
+    theme(plot.title = element_text(face = "bold", colour = ink, size = 15,
+                                    margin = margin(b = 4)),
+          plot.subtitle = element_text(colour = ink_soft, size = 11,
+                                       margin = margin(b = 10)),
+          plot.caption = element_text(colour = ink_soft, size = 8.5, hjust = 0,
+                                      margin = margin(t = 10)),
+          plot.title.position = "plot", plot.caption.position = "plot",
+          plot.background = element_rect(fill = NA, colour = NA),
+          plot.margin = margin(12, 12, 12, 12))
+}
+set_mode("light")
+
+light_and_dark <- function(draw) {
+  for (mode in c("light", "dark")) { set_mode(mode); print(draw()) }
+  set_mode("light")
+}
+
+# Tag the first picture of a chunk "fig-light" and the second "fig-dark".
+knitr::knit_hooks$set(plot = function(x, options) {
+  cls <- if (options$fig.cur == 2) "fig-dark" else "fig-light"
+  sprintf('<img src="%s" alt="%s" class="%s" width="%d" />',
+          x, options$fig.alt, cls, round(options$fig.width * 96))
+})
+```
+
+<style>
+img.fig-light, img.fig-dark { display: block; margin: 1.2em auto; max-width: 100%; height: auto; border-radius: 6px; }
+img.fig-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  img.fig-light { display: none; }
+  img.fig-dark { display: block; }
+}
+</style>
+
+The Kruskal-Wallis test compares three or more groups using ranks instead of the raw values. It is the rank-based partner of the one-way [ANOVA](ANOVA.html), and it is useful when the data are skewed.
+
+```{r how-many, include=FALSE}
+n_now  <- 12    # update together with the data below
+n_goal <- 30
+fmt_p  <- function(p) if (p < 0.001) "< 0.001" else paste("=", sprintf("%.3f", p))
+strict <- 0.05 / 15    # strict (Bonferroni) cutoff for about 15 tests
+```
+
+> **Preliminary: `r n_now` sessions.** This is an active project. The numbers on this page update as I add writing entries, and the planned analysis uses `r n_goal`. Treat everything here as an early look.
+
+## Example 1: Are my rest breaks longer on one side of the page?
+
+**The question.** When I stop to rest, does it matter where on the page I was? I split the page into a left, a middle, and a right third.
+
+**The data.** I write by hand on an iPad and Nebo records when each pen stroke starts and ends. A rest break is a pause of 20 seconds or more. For each session behind my [Writing posts](https://iccesar.com/writing/), I took the **median** length of the breaks that began in each third. The data are about one person, me.
+
+```{r break-data}
+# Median rest break (seconds) by the third of the page where the break began.
+breaks <- data.frame(
+  entry = sprintf("%04d", 1:12),
+  left   = c(38.0, 83.4, 59.1, 35.7, 43.2, 80.1, 45.7, 32.6, 74.9, 35.7, 34.5, 43.2),
+  middle = c(32.0, 27.7, 61.5, 85.5, 63.5, 118.1, 45.5, 28.6, 52.1, 43.6, 34.6, 47.3),
+  right  = c(53.6, 64.1, 51.6, 77.7, 30.3, 87.0, 29.1, 35.7, 56.7, 28.1, 53.1, 35.3)
+)
+n <- nrow(breaks)
+stopifnot(n == n_now)
+knitr::kable(breaks, digits = 1, col.names = c("Entry", "Left (s)", "Middle (s)", "Right (s)"))
+```
+
+```{r break-picture, fig.width=8.6, fig.height=4.6, fig.alt="Median rest break length for each session, by left, middle and right third of the page. The three groups of points overlap almost completely, and their medians are close together."}
+long <- data.frame(third   = factor(rep(c("Left", "Middle", "Right"), each = n), levels = c("Left", "Middle", "Right")),
+                   seconds = c(breaks$left, breaks$middle, breaks$right))
+mid  <- aggregate(seconds ~ third, long, median)
+
+light_and_dark(function() {
+  ggplot(long, aes(third, seconds)) +
+    geom_point(colour = col_no, size = 3, alpha = 0.65,
+               position = position_jitter(width = 0.09, height = 0, seed = 4)) +
+    geom_errorbar(data = mid, aes(ymin = seconds, ymax = seconds), width = 0.4, colour = ink, linewidth = 1.2) +
+    geom_text(data = mid, aes(label = sprintf("%.0f s", seconds)), nudge_x = 0.3, hjust = 0,
+              colour = ink, fontface = "bold", size = 4.2) +
+    labs(title = "Rest breaks by where on the page they began",
+         subtitle = "Each dot is one session. The line is the median of the sessions.",
+         y = "Median rest break (seconds)") +
+    theme_picture +
+    theme(axis.text.x = element_text(colour = ink, size = 12, face = "bold", margin = margin(t = 6)),
+          axis.text.y = element_text(colour = ink_soft, size = 10),
+          axis.title.y = element_text(colour = ink_soft, size = 10, angle = 90, margin = margin(r = 8)),
+          panel.grid.major.y = element_line(colour = faint))
+})
+```
+
+**Hypotheses.** H~0~: break lengths follow the same distribution in all three thirds. H~a~: breaks tend to be longer in at least one third. Significance level α = 0.05.
+
+**The idea.** Put all `r 3 * n` values in order, give each one a rank, and compare the average rank of the three groups:
+
+$$H = \frac{12}{N(N+1)} \sum \frac{R_i^2}{n_i} - 3(N+1)$$
+
+*where* $N$ is the number of values in total, $n_i$ is the number in group $i$, and $R_i$ is the sum of the ranks in group $i$. If the groups are alike, their average ranks are close and $H$ is near 0. (R also makes a small adjustment for tied values.)
+
+```{r break-test}
+kw <- kruskal.test(seconds ~ third, data = long)
+kw
+```
+
+```{r break-values, include=FALSE}
+H <- unname(kw$statistic); p_obs <- kw$p.value; crit <- qchisq(0.95, 2)
+fr <- friedman.test(as.matrix(breaks[, c("left", "middle", "right")]))
+rk <- tapply(rank(long$seconds), long$third, mean)
+stopifnot(p_obs > 0.05)    # the text below is written for a result that finds no difference
+```
+
+```{r break-dist, fig.width=8.6, fig.height=4.2, fig.alt="Chi-squared distribution with 2 degrees of freedom, highest at 0 and falling to the right. The rejection region begins at 5.99. The observed H is almost exactly 0, far from that region."}
+curve_x <- data.frame(x = seq(0, 12, length.out = 600)); curve_x$y <- dchisq(curve_x$x, 2)
+light_and_dark(function() {
+  ggplot(curve_x, aes(x, y)) +
+    geom_area(fill = faint) +
+    geom_area(data = subset(curve_x, x >= crit), fill = col_carry) +
+    geom_line(colour = ink_soft, linewidth = 0.6) +
+    annotate("segment", x = H, xend = H, y = 0, yend = 0.56, colour = col_no, linewidth = 1) +
+    annotate("point", x = H, y = 0.56, colour = col_no, size = 4) +
+    annotate("text", x = H + 0.25, y = 0.56, hjust = 0, colour = ink, fontface = "bold", size = 4.2,
+             label = sprintf("observed H = %.3f", H)) +
+    annotate("text", x = crit, y = 0.09, hjust = 0, colour = ink_soft, size = 3.4, lineheight = 1,
+             label = sprintf("rejection region\nbegins at %.2f", crit)) +
+    scale_x_continuous(breaks = seq(0, 12, 2)) +
+    labs(title = "Where the result falls if the thirds were all alike",
+         subtitle = "The chi-squared distribution with 2 degrees of freedom. The shaded tail holds 5% of the area.", x = "H") +
+    theme_picture +
+    theme(axis.text.x = element_text(colour = ink_soft, size = 10, margin = margin(t = 6)),
+          axis.title.x = element_text(colour = ink_soft, size = 10, margin = margin(t = 6)))
+})
+```
+
+**Reading the picture.** $H$ cannot be negative, and only large values count against H~0~, so the shaded region is on the right side only. My result sits at the far left, about as far from that region as it can be.
+
+> **Result.** H = `r sprintf("%.3f", H)` with 2 degrees of freedom, p `r if (p_obs > 0.99) "> 0.99" else sprintf("= %.2f", p_obs)`. We fail to reject H~0~.  
+> The average ranks are nearly the same: `r paste(sprintf("%.1f", rk), collapse = ", ")` for left, middle, and right.
+
+### Why show a test that found nothing?
+
+Because it is still an answer. The [logistic regression page](LogisticRegression.html) finds that I stop to rest *more often* on the right side of the page. This page finds no sign that those breaks are *longer*. Showing only the tests that found something would give a false picture of my data.
+
+"No difference found" is also not the same as "no difference exists". The sessions vary a lot, and with only `r n` of them this test could miss a real difference.
+
+## Requirements and limits
+
+- **Independent groups.** This one is not fully met. The test treats the three groups as separate, but each session appears in all three. The Friedman test keeps the sessions matched, and it finds no difference either (p = `r sprintf("%.2f", fr$p.value)`).
+- **Medians hide detail.** Some of these medians come from only two or three breaks, so single values can jump around.
+- **Why not use every break?** Breaks from one session are alike, so counting each one separately would make the data look like more evidence than they are.
+- **One person.** This is a study of one person. It says something about my sessions, and nothing about other people with SMA.
+- **Practice.** I am still getting used to writing like this, so the pattern could change as I practice.
+- **More than one test.** I tried about 15 tests on these data. This one found nothing, so there is no result here for a strict correction to take away.
+- **Looking early.** The analysis at `r n_goal` entries is the one that counts.
+
+## Sources
+
+* My handwritten entries and their session data: [iccesar.com/writing](https://iccesar.com/writing/)
+
+This page describes my own writing data to show how a Kruskal-Wallis test works. It is not medical advice.
