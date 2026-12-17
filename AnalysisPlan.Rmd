@@ -1,0 +1,57 @@
+---
+title: "Analysis Plan"
+output:
+  html_document:
+    mathjax: null
+---
+
+> **Written December 17, 2026, before entry 0013.** This page sets, before the data come in, which questions about my handwriting data count and exactly how each one will be tested. The date in the [page history on GitHub](https://github.com/ICCesar/Statistics-Notebook/commits/master/AnalysisPlan.Rmd) shows when it was written. If the plan ever changes, the change gets a date and a reason here, and the old version stays in that history.
+
+## Why a plan
+
+I write by hand on an iPad and Nebo records every pen stroke. These are the sessions behind my [Writing posts](https://iccesar.com/writing/). By entry 0012 I had already looked at the data with about 15 tests. Looking at many tests, and looking early, makes a small p-value easier to find by luck.
+
+So the results on the preliminary pages are **exploratory**: an early look, not evidence. Only the questions below, run as written, count.
+
+**Scope: the writing only.** The goal right now is a strong baseline, meaning what my writing looks like on a normal day. Other things that could affect it (food, sleep, time of day, work, and later treatment) are recorded privately but not tested here. They get their own plan, with their own tests, once the baseline is set.
+
+## The three questions
+
+Each question uses one value per session, so a long session with many strokes does not count more than a short one.
+
+| Question | Measure | Method | What counts as an answer |
+| --- | --- | --- | --- |
+| **Q1. Has my learning curve leveled off?** | Rest share (percent of the session in pauses of 20 seconds or more) and active words per minute, by entry number | Fit a straight line and a curve that levels off (the measure against the log of the entry number) and compare them with AIC. Then fit a straight line to the last 10 counted entries. | Leveled off if the curve fits better and the 95% interval for the last-10 slope includes 0 |
+| **Q2. Does my pen pressure fade within a session?** | Pressure fade in each session, as percent per 10 minutes. It uses every stroke and compares each session with itself, so it holds up when the app changes how it scales pressure. | One-sample Wilcoxon signed-rank test, median fade = 0, two-sided | A fade if p < 0.05, reported with the median fade and its interval |
+| **Q3. What is my normal range?** | Ink words per minute, smoothness (peaks per letter) and rest share | Mean, standard deviation and minimum detectable change (MDC95 = 1.96 × √2 × typical error) over the baseline window | Description, no p-value. A later session outside the MDC is a real change for that measure |
+
+Q2 is the only significance test, so no correction for multiple tests is needed.
+
+## The baseline window
+
+The first entries are a learning period, not the baseline. The baseline is the **20 most recent counted entries** once Q1 says the curve has leveled off.
+
+At three sessions a week, entry 30 lands around the end of January 2027. If the curve has not leveled off by then, I check Q1 again at entries 35 and 40, and the baseline waits until it has. The window then rolls forward with each new entry.
+
+## Session rules
+
+- **Schedule:** Tuesday, Thursday and Saturday, at whatever time of day I can.
+- **What counts:** a session of 40 minutes or more. I aim for 45. A shorter session is still posted but left out of the planned analysis and listed separately.
+- **Missed days:** I write the next day if I can, and entry numbers stay in order. A missed day is never entered as zero. Missed sessions are counted (planned vs written), not tested.
+- **Recorded, not tested:** the conditions of each session are logged privately so that an unusual session can be checked later.
+
+## What is exploratory
+
+Everything else on the preliminary pages, including the right-edge rest breaks ([Logistic Regression](LogisticRegression.html), [Kruskal-Wallis Test](Kruskal.html)), the quarters of a session ([ANOVA](ANOVA.html)), the before and after split ([Permutation Tests](PermutationTests.html)), and any link to conditions outside the writing.
+
+Three pages are early looks at the planned questions, done a different way:
+
+- [Linear Regression](LinearRegression.html) fits a straight line to rest share. Q1 compares that line with a curve that levels off.
+- [Wilcoxon Tests](WilcoxonTests.html) compares the first and last quarter of each session. Q2 uses each session's fade per 10 minutes instead.
+- [Describing Data](NumericalSummaries.html) summarizes the sessions so far. Q3 does this over the baseline window.
+
+----
+
+<footer class="credit">
+Built on the <a href="https://github.com/saundersg/Statistics-Notebook">Statistics Notebook by Garrett Saunders</a>, GPL-3.
+</footer>

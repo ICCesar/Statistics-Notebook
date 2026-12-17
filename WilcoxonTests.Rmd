@@ -71,7 +71,7 @@ n_now  <- 12    # update together with the data below
 n_goal <- 30
 ```
 
-> **Preliminary: `r n_now` sessions.** This is an active project. The numbers on this page update as I add writing entries, and the planned analysis uses `r n_goal`. Treat everything here as an early look.
+> **Preliminary: `r n_now` sessions.** This is an active project. The numbers on this page update as I add writing entries. This page is exploratory. My [analysis plan](AnalysisPlan.html) asks this question as Q2, using each session's pressure fade per 10 minutes instead of first vs last quarter.
 
 ## Example 1: Does my pen pressure fade while I write?
 
@@ -265,7 +265,7 @@ The picture starts at 6 sessions because that is the fewest that can give a 95% 
 - **Pressure is not strength.** Pressing less is consistent with fatigue, but the angle of the pen, my arm position, and how I feel about the topic also change it. This test shows that pressure falls. It does not show why.
 - **Practice.** I am still getting used to writing like this, and my sessions are changing as I go. Comparing the start and end of the *same* session removes most of that, but the size of the fade could still change as I practice.
 - **More than one test.** I tried about 15 tests on these data before choosing this example, and it was one of the clearest results. Trying many tests makes a small p-value easier to find by luck. A strict correction for 15 tests would lower the cutoff from 0.05 to 0.0033, and this result `r if (test$p.value < 0.05 / 15) "is still below it" else "is not below it"`.
-- **Looking early.** I am checking the result before all `r n_goal` entries are in, and checking repeatedly also makes a small p-value easier to find. The analysis at `r n_goal` entries is the one that counts.
+- **Looking early.** I am checking the result before all `r n_goal` entries are in, and checking repeatedly also makes a small p-value easier to find. Only the questions in my [analysis plan](AnalysisPlan.html), written before entry 0013, count.
 
 ## Sources
 

@@ -73,7 +73,7 @@ fmt_p  <- function(p) if (p < 0.001) "< 0.001" else paste("=", sprintf("%.3f", p
 strict <- 0.05 / 15    # strict (Bonferroni) cutoff for about 15 tests
 ```
 
-> **Preliminary: `r n_now` sessions.** This is an active project. The numbers on this page update as I add writing entries, and the planned analysis uses `r n_goal`. Treat everything here as an early look.
+> **Preliminary: `r n_now` sessions.** This is an active project. The numbers on this page update as I add writing entries. This page is exploratory. My [analysis plan](AnalysisPlan.html) describes my normal range as Q3, over a baseline window of 20 sessions.
 
 ## Example 1: What does a writing session look like?
 
@@ -185,7 +185,7 @@ light_and_dark(function() {
 - **Strokes are not all the same thing.** A stroke can be a dot or several connected letters, so its length depends on the letters as well as on my hand.
 - **Same sessions, different days.** The sessions come in order and I am still getting used to writing like this, so a single average can hide a change over time. The [linear regression page](LinearRegression.html) looks at that.
 - **One person.** This is a study of one person. It says something about my sessions, and nothing about other people with SMA.
-- **Looking early.** The analysis at `r n_goal` entries is the one that counts.
+- **Looking early.** Only the questions in my [analysis plan](AnalysisPlan.html), written before entry 0013, count.
 
 ## Sources
 

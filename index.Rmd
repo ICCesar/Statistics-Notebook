@@ -31,6 +31,11 @@ That question is why this notebook exists. I have a curious mind, so I gravitate
 <span class="page-card-text">Did nusinersen help infants reach motor milestones? Two chi-squared tests on the results of the ENDEAR trial.</span>
 </a>
 
+<a class="page-card" href="AnalysisPlan.html">
+<span class="page-card-title">Analysis Plan</span>
+<span class="page-card-text">The three questions my handwriting data will answer, and exactly how, written down before the data come in (December 17, 2026).</span>
+</a>
+
 <a class="page-card" href="WilcoxonTests.html">
 <span class="page-card-title">Wilcoxon Tests</span>
 <span class="page-card-text">Does my pen pressure fade during a writing session? A signed-rank test on my own handwriting data (preliminary, 12 sessions).</span>
@@ -68,7 +73,7 @@ That question is why this notebook exists. I have a curious mind, so I gravitate
 
 ## What's coming
 
-The pages marked preliminary update as I add writing entries. The planned analysis uses 30 of them.
+The pages marked preliminary update as I add writing entries. Their results are an early look; the questions that count are in my [analysis plan](AnalysisPlan.html), first run at 30 entries.
 
 ----
 

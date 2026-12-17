@@ -73,7 +73,7 @@ fmt_p  <- function(p) if (p < 0.001) "< 0.001" else paste("=", sprintf("%.3f", p
 strict <- 0.05 / 15    # strict (Bonferroni) cutoff for about 15 tests
 ```
 
-> **Preliminary: `r n_now` sessions.** This is an active project. The numbers on this page update as I add writing entries, and the planned analysis uses `r n_goal`. Treat everything here as an early look.
+> **Preliminary: `r n_now` sessions.** This is an active project. The numbers on this page update as I add writing entries. This page is exploratory: it is not one of the three questions in my [analysis plan](AnalysisPlan.html).
 
 ## Example 1: Are my rest breaks longer on one side of the page?
 
@@ -178,7 +178,7 @@ Because it is still an answer. The [logistic regression page](LogisticRegression
 - **One person.** This is a study of one person. It says something about my sessions, and nothing about other people with SMA.
 - **Practice.** I am still getting used to writing like this, so the pattern could change as I practice.
 - **More than one test.** I tried about 15 tests on these data. This one found nothing, so there is no result here for a strict correction to take away.
-- **Looking early.** The analysis at `r n_goal` entries is the one that counts.
+- **Looking early.** Only the questions in my [analysis plan](AnalysisPlan.html), written before entry 0013, count.
 
 ## Sources
 
