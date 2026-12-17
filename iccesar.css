@@ -197,6 +197,20 @@ a.page-card:hover, a.page-card:focus { border-color: var(--accent); color: var(-
 a.page-card:hover .page-card-title { color: var(--link-hover); }
 .page-card-text { display: block; margin-top: 2px; }
 
+/* The analysis plan card stands apart from the test pages */
+a.page-card.plan-card, a.page-card.plan-card:visited {
+  padding: 20px 24px;
+  border: 2px solid var(--accent);
+  border-left-width: 6px;
+  border-radius: 0 10px 10px 0;
+}
+.page-card-eyebrow {
+  display: block; margin-bottom: 2px;
+  font-size: 0.78em; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--accent);
+}
+a.page-card.plan-card .page-card-title { font-size: 1.3em; }
+
 /* Display formulas (MathML, drawn by the browser) */
 math[display="block"] { margin: 1.1em 0; font-size: 1.15em; }
 

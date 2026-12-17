@@ -14,7 +14,17 @@ That question is why this notebook exists. I have a curious mind, so I gravitate
 
 ----
 
-## What's available
+## What's the plan?
+
+My handwriting data are growing three sessions a week. Before the next entries come in, I wrote down which questions count and exactly how I will test them.
+
+<a class="page-card plan-card" href="AnalysisPlan.html">
+<span class="page-card-eyebrow">Start here</span>
+<span class="page-card-title">Analysis Plan</span>
+<span class="page-card-text">The three questions my handwriting data will answer, and exactly how, written down before the data come in (December 17, 2026).</span>
+</a>
+
+## What we're testing
 
 <a class="page-card" href="WhatAreTheOdds.html">
 <span class="page-card-title">What are the odds?</span>
@@ -29,11 +39,6 @@ That question is why this notebook exists. I have a curious mind, so I gravitate
 <a class="page-card" href="ChiSquaredTests.html">
 <span class="page-card-title">Chi-squared Tests</span>
 <span class="page-card-text">Did nusinersen help infants reach motor milestones? Two chi-squared tests on the results of the ENDEAR trial.</span>
-</a>
-
-<a class="page-card" href="AnalysisPlan.html">
-<span class="page-card-title">Analysis Plan</span>
-<span class="page-card-text">The three questions my handwriting data will answer, and exactly how, written down before the data come in (December 17, 2026).</span>
 </a>
 
 <a class="page-card" href="WilcoxonTests.html">
