@@ -199,3 +199,6 @@ a.page-card:hover .page-card-title { color: var(--link-hover); }
 
 /* Display formulas (MathML, drawn by the browser) */
 math[display="block"] { margin: 1.1em 0; font-size: 1.15em; }
+
+/* Formulas use a real math font so fractions and superscripts line up */
+math { font-family: "Noto Sans Math", "Cambria Math", math; }
