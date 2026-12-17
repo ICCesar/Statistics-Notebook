@@ -432,7 +432,7 @@ light_and_dark(function() {
 
 **Result.** χ^2^ = `r round(test$statistic, 1)` with `r test$parameter` degrees of freedom, p `r ifelse(test$p.value < 0.001, "< 0.001", paste("=", round(test$p.value, 3)))`. We reject H~0~: SMN2 copy number and SMA type are associated in these 375 patients. Cramér's V is `r sprintf("%.2f", cramers_v)`, which is a strong association for a table of this size.
 
-**Requirements.** The chi-squared approximation is appropriate when all expected counts are at least 1 and no more than 20% are below 5. Here `r sum(test$expected < 5)` of 12 expected counts are below 5 (the smallest is `r round(min(test$expected), 1)`), so the requirement is met. A simulated p-value from 100,000 random tables agrees (p = `r format(sim$p.value, scientific = FALSE, digits = 1)`, the smallest value that many simulations can report).
+**Requirements.** The chi-squared approximation is appropriate when all expected counts are greater than 5, or when all expected counts are greater than 1 and their average is at least 5. Here `r sum(test$expected < 5)` of 12 expected counts are below 5, but the smallest is `r round(min(test$expected), 1)` and the average is `r round(mean(test$expected), 1)`, so the requirement is met. A simulated p-value from 100,000 random tables agrees (p = `r format(sim$p.value, scientific = FALSE, digits = 1)`, the smallest value that many simulations can report).
 
 ### Associated is not the same as determined
 
