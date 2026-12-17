@@ -1,0 +1,295 @@
+---
+title: "Chi-squared Tests"
+output:
+  html_document:
+    code_folding: hide
+    mathjax: null
+    pandoc_args: ["--mathml"]
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, dpi = 150,
+                      dev.args = list(bg = "transparent"))   # pictures sit on the page color
+library(ggplot2)
+
+# Every picture is drawn twice, once for light mode and once for dark mode.
+# The page shows whichever one matches the reader's device.
+# Each color always means the same thing on this page.
+# bg is the color of the page behind the picture.
+palettes <- list(
+  light = list(bg = "#ffffff", ink = "#191919", ink_soft = "#666666",
+               quiet = "#d9d9d9", faint = "#f0f0f0",
+               col_no = "#257de0", col_carry = "#f47230", col_sma = "#00b894"),
+  dark  = list(bg = "#241e1c", ink = "#f3ede8", ink_soft = "#a89a93",
+               quiet = "#6b5d57", faint = "#3a302c",
+               col_no = "#338ced", col_carry = "#e76624", col_sma = "#00a888")
+)
+# blue = nusinersen, orange = sham control, gray = not a responder
+on_fill <- "#191919"       # text that sits on a colored shape, same in both modes
+
+set_mode <- function(mode) {
+  list2env(palettes[[mode]], envir = globalenv())
+  theme_picture <<- theme_void(base_size = 13) +
+    theme(plot.title = element_text(face = "bold", colour = ink, size = 15,
+                                    margin = margin(b = 4)),
+          plot.subtitle = element_text(colour = ink_soft, size = 11,
+                                       margin = margin(b = 10)),
+          plot.caption = element_text(colour = ink_soft, size = 8.5, hjust = 0,
+                                      margin = margin(t = 10)),
+          plot.title.position = "plot", plot.caption.position = "plot",
+          plot.background = element_rect(fill = NA, colour = NA),
+          plot.margin = margin(12, 12, 12, 12))
+}
+set_mode("light")
+
+light_and_dark <- function(draw) {
+  for (mode in c("light", "dark")) { set_mode(mode); print(draw()) }
+  set_mode("light")
+}
+
+# Tag the first picture of a chunk "fig-light" and the second "fig-dark".
+knitr::knit_hooks$set(plot = function(x, options) {
+  cls <- if (options$fig.cur == 2) "fig-dark" else "fig-light"
+  sprintf('<img src="%s" alt="%s" class="%s" width="%d" />',
+          x, options$fig.alt, cls, round(options$fig.width * 96))
+})
+```
+
+<style>
+img.fig-light, img.fig-dark { display: block; margin: 1.2em auto; max-width: 100%; height: auto; border-radius: 6px; }
+img.fig-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  img.fig-light { display: none; }
+  img.fig-dark { display: block; }
+}
+</style>
+
+A chi-squared test compares counts. It asks whether two categorical variables are associated, or whether the pattern in a table of counts could be chance alone. Each example on this page uses real SMA data from people, and the R code is behind the "Code" buttons.
+
+The [What are the odds?](WhatAreTheOdds.html) page has a larger chi-squared test, on a table of SMN2 copy number by SMA type. This page starts with the smallest case, a 2 × 2 table.
+
+## Example 1: Did nusinersen help infants reach motor milestones?
+
+**The study.** ENDEAR was a phase 3 trial of nusinersen in infants with infantile-onset SMA who were 7 months old or younger at screening. The infants were randomly assigned, 2 to 1, to intrathecal nusinersen or to a sham procedure, and it was double-blind. 121 infants were treated: 80 with nusinersen and 41 with the sham procedure. The trial was stopped early after a planned interim analysis favored nusinersen. The numbers here are from the final analysis.
+
+**The outcome.** One of the two primary end points was a motor-milestone response, judged on the Hammersmith Infant Neurological Examination (HINE). In short, an infant was a responder if more milestone categories improved than worsened, where the categories are kicking, head control, rolling, sitting, crawling, standing and walking. Infants who died or withdrew were counted as not responding. The analysis included the 110 infants who had been in the trial long enough to have a visit at day 183 or later.
+
+```{r endear-data}
+# ENDEAR (NCT02193074), final analysis, as reported in Finkel et al. 2017
+# and posted on ClinicalTrials.gov: 0 of 37 and 37 of 73.
+endear <- matrix(c( 0, 37,
+                   37, 36), nrow = 2, byrow = TRUE,
+                 dimnames = list(Group    = c("Sham control", "Nusinersen"),
+                                 Response = c("Responder", "Not a responder")))
+knitr::kable(addmargins(endear))
+```
+
+```{r endear-people, fig.width=8.6, fig.height=5.6, fig.alt="Every infant in the analysis drawn as a human silhouette. In the sham control group none of 37 infants is colored as a responder. In the nusinersen group 37 of 73 infants are colored as responders."}
+# One person = a head (circle) and a body (rounded shoulders, straight sides).
+person <- function(cx, cy, id, s = 1) {
+  t  <- seq(0, 2 * pi, length.out = 40)
+  head <- data.frame(x = cx + 0.17 * s * cos(t), y = cy + 0.34 * s + 0.17 * s * sin(t),
+                     id = paste0(id, "h"), who = id)
+  sh <- seq(pi, 0, length.out = 20)                       # shoulders
+  body <- data.frame(x = cx + c(-0.30, 0.30 * cos(sh), 0.30) * s,
+                     y = cy + c(-0.42, -0.02 + 0.16 * sin(sh), -0.42) * s,
+                     id = paste0(id, "b"), who = id)
+  rbind(head, body)
+}
+draw_groups <- function(tab, title, subtitle, caption) {
+  n   <- rowSums(tab)
+  ppl <- do.call(rbind, lapply(1:2, function(k) {
+    i <- seq_len(n[k]) - 1
+    data.frame(group = rownames(tab)[k],
+               cx = (k - 1) * 12 + i %% 10 + 1,
+               cy = -(i %/% 10) * 1.15,
+               responder = i < tab[k, 1])
+  }))
+  ppl$who <- seq_len(nrow(ppl))
+  crowd <- do.call(rbind, Map(person, ppl$cx, ppl$cy, ppl$who))
+  crowd <- merge(crowd, ppl[, c("who", "group", "responder")], by = "who")
+  crowd <- crowd[order(crowd$who, crowd$id), ]
+  heads <- data.frame(x = c(0.7, 12.7), y = 1.75,
+                      lab = paste0(rownames(tab), ": ", tab[, 1], " of ", n))
+  light_and_dark(function() {
+    crowd$fill <- ifelse(!crowd$responder, quiet,
+                         ifelse(crowd$group == "Nusinersen", col_no, col_carry))
+    ggplot(crowd, aes(x, y)) +
+      geom_polygon(aes(group = id, fill = fill)) +
+      geom_text(data = heads, aes(x, y, label = lab), hjust = 0, colour = ink,
+                fontface = "bold", size = 4.4) +
+      scale_fill_identity() +
+      coord_fixed(xlim = c(0.5, 22.6), ylim = c(-8.8, 2.2), clip = "off") +
+      labs(title = title, subtitle = subtitle, caption = caption) +
+      theme_picture
+  })
+}
+
+draw_groups(endear,
+            title    = "Infants with a motor-milestone response",
+            subtitle = "Each figure is one infant. Colored figures were responders.",
+            caption  = "Infants who died or withdrew are counted as not responding.\nData: ClinicalTrials.gov NCT02193074 (ENDEAR), final analysis.")
+```
+
+**Hypotheses.** H~0~: a motor-milestone response is independent of treatment group. H~a~: response and treatment group are associated. Significance level α = 0.05.
+
+**The idea.** If H~0~ were true, the responders would be spread across the two groups in proportion to group size. That gives an expected count for each of the four cells:
+
+$$E = \frac{\text{row total} \times \text{column total}}{n}$$
+
+The test statistic adds up how far the observed counts $O$ fall from the expected counts $E$, cell by cell:
+
+$$\chi^2 = \sum \frac{(O - E)^2}{E}$$
+
+*where* $O$ is the observed count in a cell, $E$ is the count expected in that cell if H~0~ were true, $n$ is the total number of infants, and the sum runs over all four cells. For a 2 × 2 table the statistic has (2 − 1) × (2 − 1) = 1 degree of freedom.
+
+```{r endear-test}
+test <- chisq.test(endear, correct = FALSE)
+round(test$expected, 1)
+test
+```
+
+```{r endear-bars, fig.width=8.6, fig.height=4.6, fig.alt="Two bar charts side by side. Left, observed counts: sham control had 0 responders and 37 non-responders, nusinersen had 37 responders and 36 non-responders. Right, counts expected if response were independent of treatment: sham control 12.4 and 24.6, nusinersen 24.6 and 48.4."}
+bars <- rbind(
+  data.frame(as.data.frame(as.table(endear)), panel = "Observed"),
+  data.frame(as.data.frame(as.table(test$expected)), panel = "Expected if H0 were true"))
+bars$panel <- factor(bars$panel, levels = c("Observed", "Expected if H0 were true"))
+bars$lab   <- ifelse(bars$panel == "Observed", sprintf("%.0f", bars$Freq), sprintf("%.1f", bars$Freq))
+bars$key   <- ifelse(bars$Response == "Not a responder", "none", as.character(bars$Group))
+
+light_and_dark(function() {
+  ggplot(bars, aes(Group, Freq, fill = key, group = Response)) +
+    geom_col(position = position_dodge(width = 0.8), width = 0.74) +
+    geom_text(aes(label = lab), position = position_dodge(width = 0.8), vjust = -0.5,
+              colour = ink, fontface = "bold", size = 4) +
+    geom_text(aes(y = -2.6, label = ifelse(Response == "Responder", "responder", "not")),
+              position = position_dodge(width = 0.8), colour = ink_soft, size = 3.1) +
+    facet_wrap(~ panel) +
+    scale_fill_manual(values = c("Nusinersen" = col_no, "Sham control" = col_carry, "none" = quiet),
+                      guide = "none") +
+    scale_y_continuous(limits = c(-4, 54)) +
+    labs(title = "Observed counts against expected counts",
+         subtitle = "Colored bars are responders. Gray bars are infants who did not respond.",
+         caption = "Expected count = row total × column total / 110.") +
+    theme_picture +
+    theme(axis.text.x = element_text(colour = ink, size = 11, face = "bold", margin = margin(t = 4)),
+          strip.text = element_text(colour = ink, size = 11.5, face = "bold", margin = margin(b = 8)),
+          panel.spacing = unit(2.2, "lines"))
+})
+```
+
+With the numbers in, for the sham control group's responders:
+
+$$E = \frac{37 \times 37}{110} = `r sprintf("%.1f", test$expected[1, 1])` \qquad \frac{(0 - `r sprintf("%.1f", test$expected[1, 1])`)^2}{`r sprintf("%.1f", test$expected[1, 1])`} = `r sprintf("%.1f", (0 - test$expected[1, 1])^2 / test$expected[1, 1])`$$
+
+Adding the same quantity for the other three cells gives χ^2^ = `r sprintf("%.1f", test$statistic)`.
+
+```{r endear-dist, fig.width=8.6, fig.height=4.2, fig.alt="The chi-squared distribution with 1 degree of freedom, which falls steeply from zero. The rejection region beyond 3.84 is shaded. The observed statistic of about 28 is marked far to the right of it."}
+crit    <- qchisq(0.95, 1)
+curve_x <- data.frame(x = seq(0.15, 32, length.out = 600))
+curve_x$y <- dchisq(curve_x$x, 1)
+
+light_and_dark(function() {
+  ggplot(curve_x, aes(x, y)) +
+    geom_area(fill = faint) +
+    geom_area(data = subset(curve_x, x >= crit), fill = col_carry) +
+    geom_line(colour = ink_soft, linewidth = 0.6) +
+    annotate("segment", x = test$statistic, xend = test$statistic, y = 0, yend = 0.42,
+             colour = col_no, linewidth = 1) +
+    annotate("point", x = test$statistic, y = 0.42, colour = col_no, size = 4) +
+    annotate("text", x = test$statistic, y = 0.5, colour = ink, fontface = "bold", size = 4.2,
+             label = paste0("observed = ", sprintf("%.1f", test$statistic))) +
+    annotate("text", x = crit + 0.4, y = 0.2, hjust = 0, colour = ink_soft, size = 3.4,
+             lineheight = 1, label = "rejection region\nbegins at 3.84") +
+    annotate("text", x = 1.2, y = 0.62, hjust = 0, colour = ink, size = 3.6, lineheight = 1,
+             label = "95% of the area sits between 0 and 3.84:\nwhat chance alone would produce") +
+    scale_x_continuous(breaks = seq(0, 30, 5)) +
+    labs(title = "Where the result falls if treatment made no difference",
+         subtitle = "The chi-squared distribution with 1 degree of freedom. The shaded tail holds 5% of the area.") +
+    theme_picture +
+    theme(axis.text.x = element_text(colour = ink_soft, size = 10, margin = margin(t = 6)))
+})
+```
+
+**Reading the picture.** This curve does not look like the bell of a t test, and it should not. A chi-squared statistic is a sum of squares, so it can never be negative, and the curve starts at zero. With 1 degree of freedom, small values are by far the most likely when H~0~ is true, so the curve is tallest next to zero and falls away fast. Only 5% of its area lies beyond 3.84, which is the orange sliver. The observed statistic sits far past it.
+
+```{r endear-values, include=FALSE}
+fisher <- fisher.test(endear)
+phi    <- sqrt(unname(test$statistic) / sum(endear))
+p_nus  <- endear[2, 1] / sum(endear[2, ])
+```
+
+> **Result.** χ^2^ = `r sprintf("%.1f", test$statistic)` with 1 degree of freedom, p `r ifelse(test$p.value < 0.001, "< 0.001", paste("=", round(test$p.value, 3)))`. We reject H~0~.  
+> **`r sprintf("%.0f", 100 * p_nus)`%** of infants on nusinersen had a motor-milestone response and **0%** of infants on the sham control did.  
+> The phi coefficient is `r sprintf("%.2f", phi)`, a strong association for a 2 × 2 table.
+
+**Requirements.** The chi-squared approximation is appropriate when all expected counts are greater than 5, or when all expected counts are greater than 1 and their average is at least 5. The smallest here is `r sprintf("%.1f", min(test$expected))`, so the first condition is met, even though one *observed* count is zero. The requirement is about expected counts, not observed ones.
+
+**Checking against the trial.** The trial itself used Fisher's exact test, which makes no approximation and is the usual choice when counts are small. Fisher's exact test on this table gives p `r ifelse(fisher$p.value < 0.0001, "< 0.0001", paste("=", signif(fisher$p.value, 2)))`, and the registry reports p < 0.0001. Both tests reach the same conclusion. The registry gives the difference in response as 50.68 percentage points, with a 95% confidence interval of 31.81 to 66.48.
+
+### What a zero does to the odds ratio
+
+A common way to report a 2 × 2 table is the odds ratio. Here it cannot be calculated in the usual way, because the odds of a response in the sham control group are 0 to 37, and dividing by zero is undefined. That is why the result above is given as a difference in percentages. A zero cell is not a problem for the test. It is a problem for that one summary.
+
+## Example 2: Did nusinersen improve the CHOP-INTEND score?
+
+A secondary end point in the same trial used a different scale, the Children's Hospital of Philadelphia Infant Test of Neuromuscular Disorders (CHOP-INTEND). It has 16 items and a total of 0 to 64, and a higher score means better movement. An infant was a responder with a gain of 4 points or more from baseline.
+
+> **About these counts.** The registry posts this outcome as percentages, 3% and 71%, and not as counts. With 37 and 73 infants, the only whole numbers that match are 1 of 37 and 52 of 73. Those give a difference of 68.53 percentage points, which is exactly the difference the registry reports.
+
+```{r chop-data}
+chop <- matrix(c( 1, 36,
+                 52, 21), nrow = 2, byrow = TRUE,
+               dimnames = list(Group    = c("Sham control", "Nusinersen"),
+                               Response = c("Responder", "Not a responder")))
+knitr::kable(addmargins(chop))
+```
+
+```{r chop-people, fig.width=8.6, fig.height=5.6, fig.alt="Every infant in the analysis drawn as a human silhouette. In the sham control group 1 of 37 infants is colored as a CHOP-INTEND responder. In the nusinersen group 52 of 73 are."}
+draw_groups(chop,
+            title    = "Infants who gained 4 or more CHOP-INTEND points",
+            subtitle = "Each figure is one infant. Colored figures were responders.",
+            caption  = "Infants who died or withdrew are counted as not responding.\nData: ClinicalTrials.gov NCT02193074 (ENDEAR), final analysis. Counts rebuilt from the posted percentages.")
+```
+
+**Hypotheses.** H~0~: a CHOP-INTEND response is independent of treatment group. H~a~: they are associated. Significance level α = 0.05.
+
+```{r chop-test}
+test2 <- chisq.test(chop, correct = FALSE)
+round(test2$expected, 1)
+test2
+```
+
+```{r chop-values, include=FALSE}
+fisher2 <- fisher.test(chop)
+or      <- (chop[2, 1] * chop[1, 2]) / (chop[2, 2] * chop[1, 1])
+se_log  <- sqrt(sum(1 / chop))
+or_ci   <- exp(log(or) + c(-1, 1) * qnorm(0.975) * se_log)
+```
+
+This time no cell is zero, so the odds ratio can be calculated:
+
+$$OR = \frac{52 / 21}{1 / 36} = `r sprintf("%.0f", or)`$$
+
+> **Result.** χ^2^ = `r sprintf("%.1f", test2$statistic)` with 1 degree of freedom, p `r ifelse(test2$p.value < 0.001, "< 0.001", paste("=", round(test2$p.value, 3)))`. We reject H~0~.  
+> **71%** of infants on nusinersen were CHOP-INTEND responders, against **3%** on the sham control.  
+> The odds of a response were about `r sprintf("%.0f", or)` times higher with nusinersen (95% CI `r sprintf("%.0f", or_ci[1])` to `r sprintf("%.0f", or_ci[2])`).
+
+**Reading the odds ratio carefully.** The interval is very wide because it rests on a single responder in the sham control group. One more or one fewer responder there would move the odds ratio a great deal. The direction and the size of the effect are clear. The exact multiple is not. The smallest expected count is `r sprintf("%.1f", min(test2$expected))`, so the chi-squared requirement is met, and Fisher's exact test agrees (p `r ifelse(fisher2$p.value < 0.0001, "< 0.0001", paste("=", signif(fisher2$p.value, 2)))`; the registry reports p < 0.0001).
+
+## Requirements and limits
+
+These apply to both examples.
+
+- **Independent observations.** Each infant is counted once, in one cell, and the infants were randomly assigned. That requirement is met by design.
+- **Expected counts.** All expected counts are greater than 5 in both tables.
+- **Two tests on the same infants.** The two examples use the same 110 infants and two related outcomes, so they are not two independent pieces of evidence.
+- **Who is in the table.** The analysis covers the 110 infants with a visit at day 183 or later, out of 121 treated. Infants who died or withdrew are in the table as not responding.
+- **Not my data.** I am re-analyzing published results. The trial's own analysis is the authoritative one.
+
+## Sources
+
+* ClinicalTrials.gov, study NCT02193074 (ENDEAR). [Posted results](https://clinicaltrials.gov/study/NCT02193074?tab=results)
+* Finkel RS, et al. Nusinersen versus sham control in infantile-onset spinal muscular atrophy. *New England Journal of Medicine*, 2017;377:1723-1732. [PubMed](https://pubmed.ncbi.nlm.nih.gov/29091570/)
+
+This page re-analyzes published results to show how a chi-squared test works. It is not medical advice.
