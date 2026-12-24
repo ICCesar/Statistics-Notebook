@@ -79,7 +79,7 @@ strict <- 0.05 / 15    # strict (Bonferroni) cutoff for about 15 tests
 
 **The question.** Does the part of a session that I spend resting go down from one writing entry to the next?
 
-**The data.** I write by hand on an iPad and Nebo records when each pen stroke starts and ends. A rest break is a pause of 20 seconds or more, and the **rest share** is the percent of the session spent in rest breaks. These are the sessions behind my [Writing posts](https://iccesar.com/writing/). The data are about one person, me.
+**The data.** I write by hand on an iPad and Nebo records when each pen stroke starts and ends. A rest break is a pause of 20 seconds or more, and the **rest share** is the percent of the session spent in rest breaks. These are the sessions behind my [Writing posts](https://iccesar.com/writing/). The data are about one person, me. The step from pen strokes to numbers is done in Python: see [How My Handwriting Becomes Data](HandwritingData.html).
 
 ```{r rest-data}
 # Rest share (percent of the session spent in pauses of 20 s or more).

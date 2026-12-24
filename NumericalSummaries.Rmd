@@ -77,7 +77,7 @@ strict <- 0.05 / 15    # strict (Bonferroni) cutoff for about 15 tests
 
 ## Example 1: What does a writing session look like?
 
-**The data.** I write by hand on an iPad and Nebo records every pen stroke. These are the sessions behind my [Writing posts](https://iccesar.com/writing/). The data are about one person, me.
+**The data.** I write by hand on an iPad and Nebo records every pen stroke. These are the sessions behind my [Writing posts](https://iccesar.com/writing/). The data are about one person, me. The step from pen strokes to numbers is done in Python: see [How My Handwriting Becomes Data](HandwritingData.html).
 
 A **rest break** is a pause of 20 seconds or more. **Ink time** is the time the pen is moving on the page. **Rest share** is the part of the session spent in rest breaks.
 
