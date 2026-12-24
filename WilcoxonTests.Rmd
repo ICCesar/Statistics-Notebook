@@ -75,7 +75,7 @@ n_goal <- 30
 
 ## Example 1: Does my pen pressure fade while I write?
 
-**The data.** I write by hand on an iPad and Nebo records every pen stroke, including how hard the pen is pressed. This page uses the sessions behind my [Writing posts](https://iccesar.com/writing/), so the data are about one person, me.
+**The data.** I write by hand on an iPad and Nebo records every pen stroke, including how hard the pen is pressed. This page uses the sessions behind my [Writing posts](https://iccesar.com/writing/), so the data are about one person, me. The step from pen strokes to numbers is done in Python: see [How My Handwriting Becomes Data](HandwritingData.html).
 
 **The measurement.** I split each session into four quarters with an equal number of strokes and averaged the pen pressure in each quarter. This example compares the first quarter with the last quarter of the same session. Pressure is in the app's own units, which have no physical meaning on their own, so only the comparison within a session matters.
 

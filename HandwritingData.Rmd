@@ -1,0 +1,194 @@
+---
+title: "How My Handwriting Becomes Data"
+output:
+  html_document:
+    code_folding: show
+    mathjax: null
+---
+
+```{r setup, include=FALSE}
+library(reticulate)
+# On a computer with no Python set up, reticulate downloads what this page needs.
+py_require(c("pandas<3", "matplotlib"))   # R could not read pandas 3 tables yet
+
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, dpi = 150)
+
+# The picture is drawn twice, once for light mode and once for dark mode.
+# Tag the first one "fig-light" and the second "fig-dark".
+knitr::knit_hooks$set(plot = function(x, options) {
+  cls <- if (grepl("-2[.]png$", x)) "fig-dark" else "fig-light"
+  sprintf('<img src="%s" alt="%s" class="%s" width="%d" />',
+          x, options$fig.alt, cls, round(options$fig.width * 96))
+})
+```
+
+<style>
+img.fig-light, img.fig-dark { display: block; margin: 1.2em auto; max-width: 100%; height: auto; border-radius: 6px; }
+img.fig-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  img.fig-light { display: none; }
+  img.fig-dark { display: block; }
+}
+@media (max-width: 767px) { .main-container table { display: block; overflow-x: auto; } }
+</style>
+
+I write by hand on an iPad in an app called Nebo, and Nebo records every pen stroke. The other pages in this notebook start with a table of numbers from those sessions. This page is the step before that: how a page of handwriting turns into a row in that table.
+
+That step is done in **Python**. The statistics are done in **R**. At the end of this page, both languages work on the same data.
+
+> **The strokes on this page are made up.** My real strokes stay private because they hold the position of the pen, and that is enough to redraw everything I wrote. So this page makes a small practice session and uses that one instead. Nothing here is a result about me.
+
+## Step 1: Start with a table of strokes
+
+A stroke is one touch of the pen, from pen down to pen up. The table has one row per stroke: when it started, how long it lasted, and how hard the pen was pressed on average.
+
+This makes 120 made-up strokes, with two long breaks placed on purpose. Since I know exactly what goes in, I can check what comes out.
+
+```{python practice-strokes}
+import random
+import pandas as pd
+
+random.seed(325)    # same made-up strokes every time
+
+rows = []
+clock = 0.0                           # seconds since the first stroke
+long_breaks = {45: 95.0, 90: 40.0}    # after stroke 45 and stroke 90, in seconds
+
+for k in range(1, 121):
+    seconds = random.uniform(0.12, 0.65)
+    rows.append({"start": clock, "seconds": seconds, "pressure": random.uniform(16, 20)})
+    pause = long_breaks.get(k, random.uniform(0.2, 2.5))
+    clock += seconds + pause
+
+strokes = pd.DataFrame(rows)
+print(strokes.head().round(2).to_string())
+```
+
+`start` and `seconds` are in seconds. `pressure` is in the app's own units.
+
+## Step 2: Check the table
+
+Before I calculate anything, the table has to make sense. The strokes have to be in order, none can have a length of zero, and one can't start before the last one ended. If a check fails, this page stops building.
+
+```{python check}
+ends = strokes["start"] + strokes["seconds"]
+
+assert strokes.notna().all().all(), "a value is missing"
+assert strokes["start"].is_monotonic_increasing, "strokes are out of order"
+assert (strokes["seconds"] > 0).all(), "a stroke has no length"
+assert (strokes["start"].iloc[1:].values >= ends.iloc[:-1].values).all(), "strokes overlap"
+print("All", len(strokes), "strokes pass.")
+```
+
+## Step 3: Turn strokes into a session
+
+The time between the end of one stroke and the start of the next is a pause. In this notebook a pause of **20 seconds or more** is a rest break. That cutoff is a choice, and every page uses the same one.
+
+```{python session}
+REST = 20    # seconds
+
+
+def summarize(s):
+    """Boil a table of strokes down to one row for the session."""
+    ends = s["start"] + s["seconds"]
+    pauses = (s["start"].shift(-1) - ends).dropna()
+    rests = pauses[pauses >= REST]
+    session = ends.iloc[-1]
+    return pd.DataFrame([{
+        "strokes": len(s),
+        "minutes": session / 60,
+        "ink": s["seconds"].sum() / 60,
+        "rests": len(rests),
+        "share": 100 * rests.sum() / session,
+        "stroke": s["seconds"].median(),
+    }])
+
+
+session = summarize(strokes)
+print(session.round(2).to_string(index=False))
+```
+
+`minutes` is the whole session, `ink` is the minutes the pen was moving, `share` is the percent of the session spent in rest breaks, and `stroke` is the median stroke in seconds. The two rest breaks are the two that were placed in Step 1.
+
+Here is the same practice session as a picture, drawn with matplotlib.
+
+```{python timeline, results="hide", class.source="fold-hide", fig.width=8.6, fig.height=2.7, fig.alt="Timeline of the made-up practice session. Blue marks show the pen moving. Two orange blocks show the rest breaks, one of 95 seconds and one of 40 seconds."}
+import matplotlib.pyplot as plt
+
+colors = {
+    "light": {"ink": "#191919", "soft": "#666666", "pen": "#257de0", "rest": "#f47230"},
+    "dark":  {"ink": "#f3ede8", "soft": "#a89a93", "pen": "#338ced", "rest": "#e76624"},
+}
+
+ends = strokes["start"] + strokes["seconds"]
+pauses = strokes["start"].shift(-1) - ends
+is_rest = pauses >= REST
+
+for mode in ["light", "dark"]:
+    c = colors[mode]
+    fig, ax = plt.subplots(figsize=(8.6, 2.7), facecolor="none")
+    ax.set_facecolor("none")
+    ax.broken_barh(list(zip(strokes["start"] / 60, strokes["seconds"] / 60)), (0, 1),
+                   color=c["pen"], linewidth=0)
+    ax.broken_barh(list(zip(ends[is_rest] / 60, pauses[is_rest] / 60)), (0, 1),
+                   color=c["rest"], linewidth=0)
+    for start, length in zip(ends[is_rest], pauses[is_rest]):
+        ax.text((start + length / 2) / 60, 0.5, f"rest\n{length:.0f} s", color="#191919",
+                ha="center", va="center", fontweight="bold")
+    ax.set_title("One practice session (made-up strokes)", loc="left", color=c["ink"],
+                 fontweight="bold", fontsize=14, pad=26)
+    ax.text(0, 1.08, "Blue is the pen moving. Orange is a rest break. Gaps are short pauses.",
+            transform=ax.transAxes, color=c["soft"], fontsize=10.5)
+    ax.set_xlabel("Minutes since the first stroke", color=c["soft"])
+    ax.set_yticks([])
+    ax.tick_params(colors=c["soft"], length=0)
+    ax.margins(x=0)
+    for side in ax.spines.values():
+        side.set_visible(False)
+    fig.tight_layout()
+    plt.show()
+```
+
+## Step 4: Hand it to R
+
+The `reticulate` package lets R open the table that Python made. In R, anything from Python is under `py$`. So that I'm not trusting one piece of code, R works out the same summary its own way and the two have to agree.
+
+```{r hand-off}
+strokes <- py$strokes
+ends    <- strokes$start + strokes$seconds
+pauses  <- strokes$start[-1] - ends[-length(ends)]
+rests   <- pauses[pauses >= 20]
+
+from_r <- data.frame(
+  strokes = nrow(strokes),
+  minutes = max(ends) / 60,
+  ink     = sum(strokes$seconds) / 60,
+  rests   = length(rests),
+  share   = 100 * sum(rests) / max(ends),
+  stroke  = median(strokes$seconds)
+)
+stopifnot(isTRUE(all.equal(unlist(from_r), unlist(py$session))))
+
+knitr::kable(cbind(Language = c("Python", "R"), rbind(py$session, from_r)),
+             digits = 2, row.names = FALSE,
+             col.names = c("Language", "Strokes", "Session (min)", "Ink time (min)",
+                           "Rest breaks", "Rest share (%)", "Median stroke (s)"))
+```
+
+## From here to the other pages
+
+A real entry goes through the same steps. The session is also split into quarters for pressure, and my word count gives the words per minute. Each entry becomes one row, and those rows are the table on the [Describing Data](NumericalSummaries.html) page.
+
+From there the tests take over: [Wilcoxon](WilcoxonTests.html) and [ANOVA](ANOVA.html) use the pressure, and [linear regression](LinearRegression.html) and the [permutation test](PermutationTests.html) use the rest share.
+
+## Limits
+
+- **Only the ink that stayed.** Ink that I erased and gestures like scratching out a word are not in the data, so the time I spent on them counts as a pause.
+- **Pressure has no physical unit.** It is a number on the app's own scale, and an app update can change that scale. That is why I compare pressure within a session.
+- **A pause is just a pause.** The data show that the pen stopped for 20 seconds. It can't tell if I was resting my hand or thinking about the next sentence.
+
+## Sources
+
+* My handwritten entries and their session data: [iccesar.com/writing](https://iccesar.com/writing/)
+* [pandas](https://pandas.pydata.org/), which holds the table in Python
+* [reticulate](https://rstudio.github.io/reticulate/), which connects R and Python

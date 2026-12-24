@@ -38,6 +38,18 @@ jobs:
             any::rmarkdown
             any::knitr
             any::ggplot2
+            any::reticulate
+
+      # HandwritingData.Rmd runs Python. RETICULATE_PYTHON points R at this copy.
+      - uses: actions/setup-python@v6
+        id: python
+        with:
+          python-version: "3.13"
+
+      - name: Install Python packages
+        run: |
+          python -m pip install "pandas<3" matplotlib
+          echo "RETICULATE_PYTHON=${{ steps.python.outputs.python-path }}" >> "$GITHUB_ENV"
 
       # render_site() stops with an error on the first page that fails,
       # which fails this job.

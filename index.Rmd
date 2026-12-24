@@ -24,6 +24,13 @@ My handwriting data are growing three sessions a week. Before the next entries c
 <span class="page-card-text">The three questions my handwriting data will answer, and exactly how, written down before the data come in (December 17, 2026).</span>
 </a>
 
+## Where the data come from
+
+<a class="page-card" href="HandwritingData.html">
+<span class="page-card-title">How My Handwriting Becomes Data</span>
+<span class="page-card-text">From pen strokes on an iPad to a row in a table: the Python step behind my handwriting data, handed over to R at the end.</span>
+</a>
+
 ## What we're testing
 
 <a class="page-card" href="WhatAreTheOdds.html">

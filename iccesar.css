@@ -216,3 +216,15 @@ math[display="block"] { margin: 1.1em 0; font-size: 1.15em; }
 
 /* Formulas use a real math font so fractions and superscripts line up */
 math { font-family: "Noto Sans Math", "Cambria Math", math; }
+
+/* Highlighted R and Python code: the default light background would hide the
+   text in dark mode, so use the site's code color and lighter tokens there. */
+pre.sourceCode { background-color: var(--code-bg) !important; }
+@media (prefers-color-scheme: dark) {
+  code span.kw, code span.cf, code span.im, code span.fu, code span.bu { color: #8fbcf0 !important; }
+  code span.dt, code span.at, code span.va, code span.cn { color: #d8b6a3 !important; }
+  code span.dv, code span.fl, code span.bn { color: #9db4ff !important; }
+  code span.st, code span.ch, code span.sc, code span.ss, code span.vs { color: #9fd08a !important; }
+  code span.co, code span.do, code span.an { color: #c9a27a !important; }
+  code span.op, code span.ot { color: #f08a5d !important; }
+}

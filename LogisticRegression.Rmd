@@ -79,7 +79,7 @@ strict <- 0.05 / 15    # strict (Bonferroni) cutoff for about 15 tests
 
 **The question.** Every time I lift the pen there is a short pause before the next stroke. Most pauses are less than a second, but some turn into a rest break. Is that more likely on the right side of the page?
 
-**The data.** I write by hand on an iPad and Nebo records when each pen stroke starts and ends. A rest break is a pause of 20 seconds or more. For each session behind my [Writing posts](https://iccesar.com/writing/), I counted the pauses that began in the left, middle, and right third of the page, and how many of them became rest breaks. The data are about one person, me.
+**The data.** I write by hand on an iPad and Nebo records when each pen stroke starts and ends. A rest break is a pause of 20 seconds or more. For each session behind my [Writing posts](https://iccesar.com/writing/), I counted the pauses that began in the left, middle, and right third of the page, and how many of them became rest breaks. The data are about one person, me. The step from pen strokes to numbers is done in Python: see [How My Handwriting Becomes Data](HandwritingData.html).
 
 ```{r pause-data}
 # Pauses between pen strokes, and how many became rest breaks (20 s or more),

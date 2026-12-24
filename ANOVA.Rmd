@@ -77,7 +77,7 @@ n_goal <- 30
 
 **The question.** The [Wilcoxon page](WilcoxonTests.html) compared only the first and last quarter of each session. This page uses all four quarters of the same sessions, so it also shows *when* the pressure changes.
 
-**The data.** I write by hand on an iPad and Nebo records how hard the pen is pressed in every stroke. I split each session behind my [Writing posts](https://iccesar.com/writing/) into four quarters with an equal number of strokes and averaged the pressure in each one. Pressure is in the app's own units. The data are about one person, me.
+**The data.** I write by hand on an iPad and Nebo records how hard the pen is pressed in every stroke. I split each session behind my [Writing posts](https://iccesar.com/writing/) into four quarters with an equal number of strokes and averaged the pressure in each one. Pressure is in the app's own units. The data are about one person, me. The step from pen strokes to numbers is done in Python: see [How My Handwriting Becomes Data](HandwritingData.html).
 
 ```{r quarter-data}
 # Session summaries from my own writing entries: mean pen pressure (app units)

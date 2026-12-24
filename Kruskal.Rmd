@@ -79,7 +79,7 @@ strict <- 0.05 / 15    # strict (Bonferroni) cutoff for about 15 tests
 
 **The question.** When I stop to rest, does it matter where on the page I was? I split the page into a left, a middle, and a right third.
 
-**The data.** I write by hand on an iPad and Nebo records when each pen stroke starts and ends. A rest break is a pause of 20 seconds or more. For each session behind my [Writing posts](https://iccesar.com/writing/), I took the **median** length of the breaks that began in each third. The data are about one person, me.
+**The data.** I write by hand on an iPad and Nebo records when each pen stroke starts and ends. A rest break is a pause of 20 seconds or more. For each session behind my [Writing posts](https://iccesar.com/writing/), I took the **median** length of the breaks that began in each third. The data are about one person, me. The step from pen strokes to numbers is done in Python: see [How My Handwriting Becomes Data](HandwritingData.html).
 
 ```{r break-data}
 # Median rest break (seconds) by the third of the page where the break began.
